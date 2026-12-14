@@ -418,6 +418,20 @@ class TestAdvanceInvoiceCreation(IntegrationTestCase):
 		self.assertEqual(flt(ai.net_total), 200)
 		self.assertEqual(flt(ai.grand_total), 238)
 
+	def test_getting_items_again_replaces_the_lines_of_the_draft(self):
+		so = make_order(1000)
+		draft = make_advance_invoice(so.name, args={"mode": "percentage", "percentage": 20})
+		draft.insert()
+
+		for args, net_total in (
+			({"mode": "percentage", "percentage": 30}, 300),
+			({"mode": "items"}, 1000),
+			({"mode": "items"}, 1000),
+		):
+			draft = map_docs(MAKE_ADVANCE_INVOICE, json.dumps([so.name]), draft.as_json(), json.dumps(args))
+			self.assertEqual(len(draft.items), 1)
+			self.assertEqual(flt(draft.net_total), net_total)
+
 
 class TestAdvanceInvoicePricing(IntegrationTestCase):
 	def test_items_mode_keeps_order_prices_when_pricing_rules_change(self):

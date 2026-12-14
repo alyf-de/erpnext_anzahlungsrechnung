@@ -452,6 +452,8 @@ def make_advance_invoice(
 
 	def postprocess(source, target):
 		if mode == "percentage":
+			# "Get Items from Sales Order" on a draft replaces its lines.
+			target.set("items", [])
 			for row in get_percentage_items(source, percentage):
 				target.append("items", row)
 			# The lines are computed from the discounted net of the order;
@@ -493,6 +495,7 @@ def make_advance_invoice(
 			"doctype": "Advance Invoice Item",
 			"field_map": {"name": "so_detail", "parent": "sales_order"},
 			"field_no_map": ["pricing_rules"],
+			"reset_value": True,
 		}
 
 	return get_mapped_doc("Sales Order", source_name, table_maps, target_doc, postprocess)

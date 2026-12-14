@@ -108,11 +108,20 @@ erpnext_anzahlungsrechnung.advance_invoice.AdvanceInvoiceController = class Adva
 
 	add_get_items_button() {
 		const doc = this.frm.doc;
-		const has_items = (doc.items || []).some((row) => row.item_code || row.description);
-		if (doc.docstatus === 0 && doc.sales_order && !has_items) {
-			this.frm.add_custom_button(__("Get Items from Sales Order"), () =>
-				erpnext_anzahlungsrechnung.advance_invoice.show_dialog(this.frm)
-			);
+		if (doc.docstatus === 0 && doc.sales_order) {
+			this.frm.add_custom_button(__("Get Items from Sales Order"), () => {
+				const show_dialog = () =>
+					erpnext_anzahlungsrechnung.advance_invoice.show_dialog(this.frm);
+				const has_items = (doc.items || []).some(
+					(row) => row.item_code || row.description
+				);
+				if (has_items) {
+					// The server replaces the lines of the draft.
+					frappe.confirm(__("Replace the items of this draft?"), show_dialog);
+				} else {
+					show_dialog();
+				}
+			});
 		}
 	}
 };

@@ -1,6 +1,5 @@
 // Copyright (c) 2026, ALYF GmbH and contributors
 // License: MIT. See license.txt
-/* global erpnext */
 
 frappe.provide("erpnext_anzahlungsrechnung.advance_invoice");
 
@@ -64,11 +63,25 @@ erpnext_anzahlungsrechnung.advance_invoice.show_dialog = async function (frm) {
 					args: args,
 				});
 			} else {
-				erpnext.utils.map_current_doc({
-					method: `${method}.make_advance_invoice`,
-					source_name: sales_order,
-					args: args,
-				});
+				// Not erpnext.utils.map_current_doc: it appends, and drops a first line
+				// without item code before it calls. Here the server replaces the lines.
+				frappe
+					.call({
+						type: "POST",
+						method: "frappe.model.mapper.map_docs",
+						args: {
+							method: `${method}.make_advance_invoice`,
+							source_names: [sales_order],
+							target_doc: frm.doc,
+							args: args,
+						},
+						freeze: true,
+					})
+					.then((r) => {
+						frappe.model.sync(r.message);
+						frm.dirty();
+						frm.refresh();
+					});
 			}
 		},
 	});
