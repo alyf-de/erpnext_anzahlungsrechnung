@@ -235,6 +235,12 @@ einvoice_generators = {
 	"Advance Invoice": "erpnext_anzahlungsrechnung.advance_invoice.einvoice_generator.AdvanceInvoiceGenerator",
 }
 
+# Used by banking's Bank Reconciliation Tool Beta, if installed. The doctype list is
+# ERPNext's: it adds the "Advance Invoice" checkbox to the tool's match filters.
+bank_reconciliation_doctypes = ["Advance Invoice"]
+get_matching_queries = "erpnext_anzahlungsrechnung.advance_invoice.bank_reconciliation.get_matching_queries"
+get_payment_entries = "erpnext_anzahlungsrechnung.advance_invoice.bank_reconciliation.get_payment_entries"
+
 override_doctype_class = {
 	"Payment Terms Template": "erpnext_anzahlungsrechnung.overrides.payment_terms_template.PaymentTermsTemplate",
 	"Quotation": "erpnext_anzahlungsrechnung.overrides.quotation.Quotation",

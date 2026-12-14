@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ERPNext Anzahlungsrechnung VERSION\n"
 "Report-Msgid-Bugs-To: support@alyf.de\n"
-"POT-Creation-Date: 2026-12-14 16:02+0053\n"
+"POT-Creation-Date: 2026-12-14 16:10+0053\n"
 "PO-Revision-Date: 2026-04-30 08:50+0053\n"
 "Last-Translator: support@alyf.de\n"
 "Language: de\n"
@@ -65,15 +65,29 @@ msgstr "Einstellungen Anzahlungsrechnung"
 msgid "Advance Invoice {0} belongs to customer {1}, not to {2}."
 msgstr "Anzahlungsrechnung {0} gehört zu Kunde {1}, nicht zu {2}."
 
+#: erpnext_anzahlungsrechnung/advance_invoice/bank_reconciliation.py:171
 #: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:624
 #, python-brace-format
 msgid "Advance Invoice {0} has no outstanding amount."
 msgstr "Anzahlungsrechnung {0} hat keinen offenen Betrag."
 
+#: erpnext_anzahlungsrechnung/advance_invoice/bank_reconciliation.py:166
+#, python-brace-format
+msgid "Advance Invoice {0} is in {1}, the bank account in {2}."
+msgstr "Anzahlungsrechnung {0} ist in {1}, das Bankkonto in {2}."
+
 #: erpnext_anzahlungsrechnung/advance_invoice/payment_entry.py:71
 #, python-brace-format
 msgid "Advance Invoice {0} must be submitted and must not be a Cancellation or have one."
 msgstr "Anzahlungsrechnung {0} muss gebucht sein und darf weder eine Stornorechnung sein noch eine haben."
+
+#: erpnext_anzahlungsrechnung/advance_invoice/bank_reconciliation.py:150
+msgid "Advance Invoices can only be reconciled with a deposit."
+msgstr "Anzahlungsrechnungen können nur mit einem Zahlungseingang abgeglichen werden."
+
+#: erpnext_anzahlungsrechnung/advance_invoice/bank_reconciliation.py:148
+msgid "Advance Invoices cannot be reconciled together with other vouchers."
+msgstr "Anzahlungsrechnungen können nicht zusammen mit anderen Belegen abgeglichen werden."
 
 #: erpnext_anzahlungsrechnung/advance_invoice/einvoice.py:58
 msgid "Advance payments deducted in this invoice:"
