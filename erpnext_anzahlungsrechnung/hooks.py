@@ -1,7 +1,7 @@
 app_name = "erpnext_anzahlungsrechnung"
 app_title = "ERPNext Anzahlungsrechnung"
 app_publisher = "ALYF GmbH"
-app_description = "tbd."
+app_description = "German advance invoices (Anzahlungsrechnungen) for ERPNext: issue them from a Sales Order, deduct the payments on the final invoice, with print, e-invoice and optional VAT booking."
 app_email = "support@alyf.de"
 app_license = "mit"
 
