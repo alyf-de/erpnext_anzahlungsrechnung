@@ -46,6 +46,7 @@
   "pricing_rules",
   "section_break_accounting",
   "item_tax_template",
+  "item_tax_rate",
   "income_account",
   "column_break_accounting",
   "cost_center",
@@ -384,6 +385,14 @@
    "options": "Company:company:default_currency",
    "print_hide": 1,
    "read_only": 1
+  },
+  {
+   "fieldname": "item_tax_rate",
+   "fieldtype": "Small Text",
+   "hidden": 1,
+   "label": "Item Tax Rate",
+   "print_hide": 1,
+   "read_only": 1
   }
  ],
  "grid_page_length": 50,
@@ -391,7 +400,7 @@
  "istable": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-14 19:46:15.405658",
+ "modified": "2026-12-14 21:49:45.720436",
  "modified_by": "Administrator",
  "module": "ERPNext Anzahlungsrechnung",
  "name": "Advance Invoice Item",

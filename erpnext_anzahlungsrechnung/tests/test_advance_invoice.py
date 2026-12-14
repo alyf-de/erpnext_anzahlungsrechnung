@@ -317,6 +317,21 @@ class TestAdvanceInvoiceCreation(IntegrationTestCase):
 		self.assertFalse(any(template in line.description for line in lines))
 		self.assertIn("7 %", lines[1].description)
 
+	def test_unsaved_invoice_carries_item_tax_rates_for_the_form(self):
+		"""The form computes VAT from `item_tax_rate`; without it an unsaved
+		invoice shows no VAT when the rate comes from an Item Tax Template."""
+		template = make_item_tax_template()
+		so = make_order(
+			items=[{"item_code": ITEM_2, "qty": 1, "rate": 400, "item_tax_template": template}],
+			taxes=({**VAT_19, "account_head": "Umsatzsteuer 7 % - _TC2", "rate": 0},),
+		)
+
+		unsaved = make_advance_invoice(so.name, args={"mode": "percentage", "percentage": 50}).as_dict()
+
+		item_tax_rate = frappe.parse_json(unsaved["items"][0]["item_tax_rate"])
+		self.assertEqual(item_tax_rate["Umsatzsteuer 7 % - _TC2"], 7)
+		self.assertEqual(flt(unsaved["grand_total"]), 214)
+
 	def test_draft_status_and_unique_number(self):
 		so = make_order(1000)
 		first = make_advance_invoice(so.name, args={"mode": "items"})
