@@ -273,6 +273,17 @@ class TestAdvanceInvoiceCreation(IntegrationTestCase):
 		self.assertEqual([flt(tax.tax_amount) for tax in ai.taxes], [19, 10])
 		self.assertFalse(ai.shipping_rule)
 
+	def test_percentage_of_order_with_tax_inclusive_prices(self):
+		so = make_order(1190, taxes=({**VAT_19, "included_in_print_rate": 1},))
+		self.assertEqual(flt(so.net_total), 1000)
+
+		ai = make_advance_invoice(so.name, args={"mode": "percentage", "percentage": 30})
+		ai.insert()
+
+		self.assertEqual(flt(ai.net_total), 300)
+		self.assertEqual(flt(ai.total_taxes_and_charges), 57)
+		self.assertEqual(flt(ai.grand_total), 357)
+
 	def test_order_without_taxes_gives_invoice_without_taxes(self):
 		so = make_order(1000, taxes=())
 

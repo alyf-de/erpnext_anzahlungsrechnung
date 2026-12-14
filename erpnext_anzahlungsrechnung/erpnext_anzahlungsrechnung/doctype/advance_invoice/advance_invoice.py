@@ -458,8 +458,10 @@ def make_advance_invoice(
 			# do not subtract the order discount a second time.
 			target.discount_amount = 0
 			target.additional_discount_percentage = 0
-			# Fixed charges (freight) are billed with the same share.
 			for tax in target.taxes:
+				# The lines are net shares, also when the order's prices include tax.
+				tax.included_in_print_rate = 0
+				# Fixed charges (freight) are billed with the same share.
 				if tax.charge_type == "Actual":
 					tax.tax_amount = flt(tax.tax_amount * percentage / 100, tax.precision("tax_amount"))
 			# Otherwise calculate_shipping_charges adds the full charge again.
