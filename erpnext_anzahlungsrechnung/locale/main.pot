@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ERPNext Anzahlungsrechnung VERSION\n"
 "Report-Msgid-Bugs-To: support@alyf.de\n"
-"POT-Creation-Date: 2026-12-14 20:25+0053\n"
-"PO-Revision-Date: 2026-12-14 20:25+0053\n"
+"POT-Creation-Date: 2026-12-14 20:56+0053\n"
+"PO-Revision-Date: 2026-12-14 20:56+0053\n"
 "Last-Translator: support@alyf.de\n"
 "Language-Team: support@alyf.de\n"
 "MIME-Version: 1.0\n"
@@ -42,8 +42,10 @@ msgid "Additional discount on Grand Total is not allowed for {0} with invoice ty
 msgstr ""
 
 #. Name of a DocType
+#. Label of a Sidebar Item
 #: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.json:773
 #: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/print_format/advance_invoice/advance_invoice.html:91
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/sidebar/advance_invoices/advance_invoices.json:21
 #: erpnext_anzahlungsrechnung/public/js/sales_order_advance_invoice.js:15
 msgid "Advance Invoice"
 msgstr ""
@@ -54,7 +56,9 @@ msgid "Advance Invoice Item"
 msgstr ""
 
 #. Name of a DocType
+#. Label of a Sidebar Item
 #: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:78
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/sidebar/advance_invoices/advance_invoices.json:107
 msgid "Advance Invoice Settings"
 msgstr ""
 
@@ -79,6 +83,13 @@ msgstr ""
 msgid "Advance Invoice {0} must be submitted and must not be a Cancellation or have one."
 msgstr ""
 
+#. Label of a Desktop Icon
+#. Title of a Sidebar
+#: erpnext_anzahlungsrechnung/desktop_icon/advance_invoices.json:11
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/sidebar/advance_invoices/advance_invoices.json:140
+msgid "Advance Invoices"
+msgstr ""
+
 #: erpnext_anzahlungsrechnung/advance_invoice/bank_reconciliation.py:149
 msgid "Advance Invoices can only be reconciled with a deposit."
 msgstr ""
@@ -87,17 +98,19 @@ msgstr ""
 msgid "Advance Invoices cannot be reconciled together with other vouchers."
 msgstr ""
 
+#: erpnext_anzahlungsrechnung/advance_invoice/einvoice.py:71
 #: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/print_format/sales_invoice_with_advance_payments/sales_invoice_with_advance_payments.html:187
 #, python-brace-format
 msgid "Advance payment dated {0}"
 msgstr ""
 
+#: erpnext_anzahlungsrechnung/advance_invoice/einvoice.py:67
 #: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/print_format/sales_invoice_with_advance_payments/sales_invoice_with_advance_payments.html:185
 #, python-brace-format
 msgid "Advance payment for {0} dated {1}"
 msgstr ""
 
-#: erpnext_anzahlungsrechnung/advance_invoice/einvoice.py:58
+#: erpnext_anzahlungsrechnung/advance_invoice/einvoice.py:63
 msgid "Advance payments deducted in this invoice:"
 msgstr ""
 
@@ -729,7 +742,7 @@ msgstr ""
 msgid "The currency of the Tax Row {0} does not match the currency of the Sales Invoice."
 msgstr ""
 
-#: erpnext_anzahlungsrechnung/advance_invoice/sales_invoice.py:189
+#: erpnext_anzahlungsrechnung/advance_invoice/sales_invoice.py:135
 msgid "The following Advance Invoices are not fully paid. This invoice deducts only payments received:"
 msgstr ""
 
@@ -770,7 +783,7 @@ msgstr ""
 msgid "Total Sales Order Amount"
 msgstr ""
 
-#: erpnext_anzahlungsrechnung/advance_invoice/sales_invoice.py:194
+#: erpnext_anzahlungsrechnung/advance_invoice/sales_invoice.py:140
 msgid "Unpaid Advance Invoice"
 msgstr ""
 
@@ -825,6 +838,7 @@ msgstr ""
 msgid "Your Tax ID"
 msgstr ""
 
+#: erpnext_anzahlungsrechnung/advance_invoice/einvoice.py:74
 #: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/print_format/sales_invoice_with_advance_payments/sales_invoice_with_advance_payments.html:190
 msgid "incl. VAT"
 msgstr ""
@@ -856,12 +870,7 @@ msgstr ""
 msgid "{0} must match {1} on {2}."
 msgstr ""
 
-#: erpnext_anzahlungsrechnung/advance_invoice/einvoice.py:64
-#, python-brace-format
-msgid "{0} of {1}: {2} (net {3}, VAT {4})"
-msgstr ""
-
-#: erpnext_anzahlungsrechnung/advance_invoice/sales_invoice.py:183
+#: erpnext_anzahlungsrechnung/advance_invoice/sales_invoice.py:129
 #, python-brace-format
 msgid "{0}: {1}, outstanding {2}"
 msgstr ""
