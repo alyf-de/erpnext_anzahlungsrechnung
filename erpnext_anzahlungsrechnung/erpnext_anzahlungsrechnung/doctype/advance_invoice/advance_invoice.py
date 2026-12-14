@@ -333,6 +333,7 @@ class AdvanceInvoice(SellingController):
 		if sales_order.currency != self.currency:
 			frappe.throw(_("Currency must match Sales Order {0}").format(self.sales_order))
 		if not self.is_return:
+			validate_not_fully_billed(self.sales_order)
 			self.validate_order_limit()
 
 	def validate_order_limit(self):
@@ -536,6 +537,11 @@ def is_fully_billed(sales_order: str) -> bool:
 	return flt(frappe.db.get_value("Sales Order", sales_order, "per_billed")) >= 100
 
 
+def validate_not_fully_billed(sales_order: str):
+	if is_fully_billed(sales_order):
+		frappe.throw(_("Sales Order {0} is fully billed.").format(sales_order))
+
+
 @frappe.whitelist()
 def set_closed(name: str, closed: int):
 	"""Close an Advance Invoice that will not be paid (any more), or re-open it."""
@@ -562,13 +568,7 @@ def make_advance_invoice(
 	"Get Items from Sales Order", maps into the open draft) and through
 	``frappe.flags.args`` from ``frappe.model.open_mapped_doc`` (Sales Order).
 	"""
-	# Goes away with the older Down Payment Invoice solution: an order uses one of the two.
-	if frappe.db.get_value("Sales Order", source_name, "custom_invoice_type") == "Down Payment Invoice":
-		frappe.throw(
-			_("Sales Order {0} is billed with Down Payment Invoices, not Advance Invoices.").format(
-				source_name
-			)
-		)
+	validate_not_fully_billed(source_name)
 
 	args = frappe.parse_json(args or frappe.flags.args or {})
 	mode = args.get("mode") or "items"

@@ -7,7 +7,6 @@ Sales Invoice bills the full order and deducts only paid advances.
 
 import json
 import re
-from unittest.mock import patch
 
 import frappe
 from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_entry
@@ -412,12 +411,21 @@ class TestAdvanceInvoiceCreation(IntegrationTestCase):
 		self.assertFalse(ai.taxes)
 		self.assertEqual(flt(ai.grand_total), 1000)
 
-	def test_order_of_the_older_down_payment_type_is_rejected(self):
+	def test_fully_billed_order_is_refused(self):
 		so = make_order(1000)
-		so.db_set("custom_invoice_type", "Down Payment Invoice")
+		make_sales_invoice(so.name).insert().submit()
 
 		with self.assertRaises(frappe.ValidationError):
 			make_advance_invoice(so.name, args={"mode": "items"})
+
+	def test_draft_is_not_submitted_once_the_order_is_fully_billed(self):
+		so = make_order(1000)
+		ai = make_advance_invoice(so.name, args={"mode": "items"})
+		ai.insert()
+		make_sales_invoice(so.name).insert().submit()
+
+		with self.assertRaises(frappe.ValidationError):
+			ai.submit()
 
 	def test_percentage_lines_per_tax_group_show_rate_not_template_name(self):
 		template = make_item_tax_template()
@@ -1046,9 +1054,7 @@ class TestFinalInvoice(IntegrationTestCase):
 		si.insert()
 		si.submit()
 
-		# This app's older solution forbids cancelling any Sales Invoice.
-		with patch("erpnext_anzahlungsrechnung.scripts.sales_invoice.before_cancel"):
-			si.cancel()
+		si.cancel()
 
 		self.assertEqual(frappe.db.get_value("Advance Invoice", ai.name, "status"), "Paid")
 		ai.update_outstanding_amount()
@@ -1102,9 +1108,7 @@ class TestFinalInvoice(IntegrationTestCase):
 		self.assertEqual(statuses(), ["Paid", "Closed", "Closed"])
 		self.assertFalse(get_unpaid_advance_invoices(si))
 
-		# This app's older solution forbids cancelling any Sales Invoice.
-		with patch("erpnext_anzahlungsrechnung.scripts.sales_invoice.before_cancel"):
-			si.cancel()
+		si.cancel()
 
 		self.assertEqual(statuses(), ["Paid", "Partly Paid", "Unpaid"])
 

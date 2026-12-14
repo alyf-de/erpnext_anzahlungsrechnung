@@ -84,6 +84,10 @@ bench install-app erpnext_anzahlungsrechnung
 
 Optional apps: [eu_einvoice](https://github.com/alyf-de/eu_einvoice) for the e-invoice, [banking](https://github.com/alyf-de/banking) for matching bank transactions.
 
+### Upgrading from the Down Payment Invoice version
+
+Earlier versions of this app billed advances with a **Down Payment Invoice**. On `bench migrate` a patch removes that solution: the DocTypes **Down Payment Invoice**, **Down Payment Settings**, **Sales Invoice Down Payment** and **Company Down Payment Account**, its custom fields (e.g. _Invoice Type_ on **Sales Order** and **Sales Invoice**), its property setters (it hid _Book Advance Payments in Separate Party Account_ on **Company**) and its print formats "Rechnung (inkl. Anzahlungs- und Schlussrechnung)" and "Anzahlungsrechnung". Database tables are kept. A site that holds submitted or cancelled Down Payment Invoices is stopped by the migration; keep it on the previous version for now.
+
 ### Contributing
 
 This app uses `pre-commit` for code formatting and linting. Please [install pre-commit](https://pre-commit.com/#installation) and enable it for this repository:
