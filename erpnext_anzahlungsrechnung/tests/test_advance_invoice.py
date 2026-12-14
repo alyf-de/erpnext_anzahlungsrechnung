@@ -1,0 +1,698 @@
+"""Advance Invoice: document, creation from the Sales Order, due date, payment,
+Storno and final invoice.
+
+The Advance Invoice posts nothing and does not bill the Sales Order; the final
+Sales Invoice bills the full order and deducts only paid advances.
+"""
+
+import json
+from unittest.mock import patch
+
+import frappe
+from erpnext.selling.doctype.sales_order.sales_order import make_sales_invoice
+from frappe.model.mapper import make_mapped_doc, map_docs
+from frappe.model.naming import NamingSeries
+from frappe.tests import IntegrationTestCase
+from frappe.utils import add_days, flt, getdate, nowdate
+
+from erpnext_anzahlungsrechnung.advance_invoice.payment_entry import get_oldest_open_advance_invoice
+from erpnext_anzahlungsrechnung.advance_invoice.sales_invoice import get_unpaid_advance_invoices
+from erpnext_anzahlungsrechnung.erpnext_anzahlungsrechnung.doctype.advance_invoice.advance_invoice import (
+	get_dialog_data,
+	make_advance_invoice,
+	make_advance_return,
+	make_payment_entry,
+	update_overdue_advance_invoices,
+)
+
+COMPANY = "_Test Company 2"
+CUSTOMER = "_Test Advance Invoice Customer"
+OTHER_CUSTOMER = "_Test Advance Invoice Customer 2"
+ITEM = "_Test Advance Invoice Item"
+ITEM_2 = "_Test Advance Invoice Item 2"
+USD_CUSTOMER = "_Test Advance Invoice Customer USD"
+USD_RECEIVABLE = "_Test Advance Invoice Debtors USD - _TC2"
+VAT_ACCOUNT = "Umsatzsteuer 19 % - _TC2"
+VAT_19 = {"charge_type": "On Net Total", "account_head": VAT_ACCOUNT, "description": "VAT 19 %", "rate": 19}
+MAKE_ADVANCE_INVOICE = "erpnext_anzahlungsrechnung.erpnext_anzahlungsrechnung.doctype.advance_invoice.advance_invoice.make_advance_invoice"
+
+
+def ensure_masters():
+	if not frappe.db.exists("Address", {"address_title": COMPANY}):
+		frappe.get_doc(
+			{
+				"doctype": "Address",
+				"address_title": COMPANY,
+				"address_line1": "Teststraße 1",
+				"pincode": "10115",
+				"city": "Berlin",
+				"country": "Germany",
+				"is_your_company_address": 1,
+				"links": [{"link_doctype": "Company", "link_name": COMPANY}],
+			}
+		).insert()
+
+	for item_code in (ITEM, ITEM_2):
+		if not frappe.db.exists("Item", item_code):
+			frappe.get_doc(
+				{
+					"doctype": "Item",
+					"item_code": item_code,
+					"item_group": "_Test Item Group",
+					"is_stock_item": 0,
+					"stock_uom": "Nos",
+				}
+			).insert()
+
+	if not frappe.db.exists("Account", USD_RECEIVABLE):
+		frappe.get_doc(
+			{
+				"doctype": "Account",
+				"account_name": "_Test Advance Invoice Debtors USD",
+				"parent_account": "Accounts Receivable - _TC2",
+				"company": COMPANY,
+				"account_type": "Receivable",
+				"account_currency": "USD",
+			}
+		).insert()
+
+	for customer in (CUSTOMER, OTHER_CUSTOMER, USD_CUSTOMER):
+		if not frappe.db.exists("Customer", customer):
+			frappe.get_doc(
+				{
+					"doctype": "Customer",
+					"customer_name": customer,
+					"customer_group": "_Test Customer Group",
+					"territory": "_Test Territory",
+				}
+			).insert()
+	if not frappe.db.get_value("Customer", USD_CUSTOMER, "default_currency"):
+		usd_customer = frappe.get_doc("Customer", USD_CUSTOMER)
+		usd_customer.default_currency = "USD"
+		usd_customer.append("accounts", {"company": COMPANY, "account": USD_RECEIVABLE})
+		usd_customer.save()
+
+
+def make_order(
+	amount=1000,
+	discount_amount=0,
+	customer=CUSTOMER,
+	transaction_date=None,
+	schedule=None,
+	payment_terms_template=None,
+	taxes=(VAT_19,),
+	items=None,
+	currency="EUR",
+	conversion_rate=1,
+):
+	"""Submitted Sales Order, by default 1000 net with 19 % VAT. ``schedule``:
+	list of ``(invoice_portion, due_date)`` for the payment schedule."""
+	ensure_masters()
+	so = frappe.new_doc("Sales Order")
+	so.company = COMPANY
+	so.customer = customer
+	so.currency = currency
+	so.conversion_rate = conversion_rate
+	if currency != "EUR":
+		so.selling_price_list = "_Test Selling Price List"
+		so.plc_conversion_rate = conversion_rate
+	so.transaction_date = transaction_date or nowdate()
+	so.delivery_date = add_days(nowdate(), 10)
+	so.payment_terms_template = payment_terms_template
+	for item in items or [{"item_code": ITEM, "qty": 2, "rate": amount / 2}]:
+		so.append("items", item)
+	for tax in taxes:
+		so.append("taxes", dict(tax))
+	if discount_amount:
+		so.apply_discount_on = "Net Total"
+		so.discount_amount = discount_amount
+	for invoice_portion, due_date in schedule or []:
+		so.append("payment_schedule", {"invoice_portion": invoice_portion, "due_date": due_date})
+	so.insert()
+	so.submit()
+	return so
+
+
+def submitted_advance_invoice(so, percentage=50):
+	ai = make_advance_invoice(so.name, args={"mode": "percentage", "percentage": percentage})
+	ai.insert()
+	ai.submit()
+	return ai
+
+
+def pay(ai, amount=None):
+	pe = make_payment_entry(ai.name, amount)
+	pe.reference_date = nowdate()
+	pe.insert()
+	pe.submit()
+	ai.reload()
+	return pe
+
+
+class TestAdvanceInvoiceFormAssets(IntegrationTestCase):
+	def test_sales_order_connections_show_advance_invoices(self):
+		transactions = frappe.get_meta("Sales Order").get_dashboard_data().transactions
+		self.assertTrue(any("Advance Invoice" in group["items"] for group in transactions))
+
+
+class TestAdvanceInvoiceCreation(IntegrationTestCase):
+	def test_percentage_invoice_bills_share_of_order_without_touching_it(self):
+		so = make_order(1000)
+
+		ai = make_advance_invoice(so.name, args={"mode": "percentage", "percentage": 50})
+		ai.insert()
+		self.assertEqual(ai.title, ai.name)  # placeholder while draft
+
+		ai.submit()
+		so.reload()
+
+		self.assertEqual(flt(ai.net_total), 500)
+		self.assertAlmostEqual(flt(ai.grand_total), flt(so.grand_total) / 2, places=2)
+		self.assertEqual(ai.status, "Open")
+		self.assertFalse(frappe.db.exists("GL Entry", {"voucher_no": ai.name}))
+		self.assertEqual(flt(so.per_billed), 0)
+
+	def test_number_comes_from_naming_series_on_submit(self):
+		ai = make_advance_invoice(make_order().name, args={"mode": "items"})
+		ai.insert()
+		self.assertEqual(ai.naming_series, "ARE-.YYYY.-.#####")
+		self.assertFalse(ai.name.startswith("ARE-"))  # the name stays a hash
+
+		ai.submit()
+		self.assertTrue(ai.title.startswith(f"ARE-{getdate().year}-"))
+		self.assertFalse(ai.name.startswith("ARE-"))
+
+	def test_header_fields_come_from_order_and_company(self):
+		self.addCleanup(
+			frappe.db.set_value,
+			"Company",
+			COMPANY,
+			"tax_id",
+			frappe.db.get_value("Company", COMPANY, "tax_id"),
+		)
+		frappe.db.set_value("Company", COMPANY, "tax_id", "DE123456789")
+		so = make_order()
+		so.db_set({"po_no": "PO-4711", "po_date": "2026-01-15"})
+
+		ai = make_advance_invoice(so.name, args={"mode": "items"})
+		ai.insert()
+
+		self.assertEqual(ai.po_no, "PO-4711")
+		self.assertEqual(getdate(ai.po_date), getdate("2026-01-15"))
+		self.assertEqual(ai.company_tax_id, "DE123456789")
+
+	def test_percentage_invoice_does_not_repeat_order_discount(self):
+		so = make_order(1000, discount_amount=100)
+
+		ai = make_advance_invoice(so.name, args={"mode": "percentage", "percentage": 50})
+
+		self.assertEqual(flt(ai.net_total), 450)
+		self.assertAlmostEqual(flt(ai.grand_total), flt(so.grand_total) / 2, places=2)
+
+	def test_percentage_line_takes_name_description_and_uom_from_settings(self):
+		settings = frappe.get_single("Advance Invoice Settings")
+		original = {field: settings.get(field) for field in ("position_name", "position_description", "uom")}
+		self.addCleanup(frappe.db.set_single_value, "Advance Invoice Settings", original)
+		settings.position_name = "Abschlag"
+		settings.position_description = "{{ percentage }} % of {{ sales_order.name }}"
+		settings.uom = "Unit"
+		settings.save()
+		so = make_order()
+
+		[line] = make_advance_invoice(so.name, args={"mode": "percentage", "percentage": 30}).items
+
+		self.assertEqual(line.item_name, "Abschlag")
+		self.assertEqual(line.description, f"30.0 % of {so.name}")
+		self.assertEqual(line.uom, "Unit")
+
+	def test_items_mode_leaves_full_quantity_for_the_final_invoice(self):
+		# No billing via so_detail, otherwise make_sales_invoice would take the rest only.
+		so = make_order(1000)
+		ai = make_advance_invoice(so.name, args={"mode": "items"})
+		ai.insert()
+		ai.submit()
+
+		si = make_sales_invoice(so.name)
+
+		self.assertEqual(flt(si.items[0].qty), 2)
+		self.assertEqual(flt(si.net_total), 1000)
+
+	def test_foreign_currency_order_keeps_currency_and_amounts(self):
+		so = make_order(1000, customer=USD_CUSTOMER, currency="USD", conversion_rate=0.9)
+
+		ai = make_advance_invoice(so.name, args={"mode": "items"})
+		ai.insert()
+
+		self.assertEqual(ai.currency, "USD")
+		self.assertEqual(flt(ai.conversion_rate), 0.9)
+		self.assertEqual(flt(ai.grand_total), 1190)
+		self.assertEqual(flt(ai.base_grand_total), 1071)
+
+	def test_party_account_in_other_currency_is_rejected(self):
+		# A USD order against the customer's EUR receivable account: payments
+		# would be in EUR and could not be compared with the invoice.
+		so = make_order(1000, currency="USD", conversion_rate=0.9)
+
+		ai = make_advance_invoice(so.name, args={"mode": "items"})
+		with self.assertRaises(frappe.ValidationError):
+			ai.insert()
+
+	def test_percentage_scales_actual_charges(self):
+		freight = {
+			"charge_type": "Actual",
+			"account_head": "Administrative Expenses - _TC2",
+			"description": "Freight",
+			"tax_amount": 100,
+		}
+		so = make_order(1000, taxes=(VAT_19, freight))
+
+		ai = make_advance_invoice(so.name, args={"mode": "percentage", "percentage": 10})
+		ai.insert()
+
+		self.assertEqual(flt(ai.net_total), 100)
+		self.assertEqual([flt(tax.tax_amount) for tax in ai.taxes], [19, 10])
+		self.assertFalse(ai.shipping_rule)
+
+	def test_order_without_taxes_gives_invoice_without_taxes(self):
+		so = make_order(1000, taxes=())
+
+		ai = make_advance_invoice(so.name, args={"mode": "items"})
+		ai.insert()
+
+		self.assertEqual(flt(so.total_taxes_and_charges), 0)
+		self.assertFalse(ai.taxes)
+		self.assertEqual(flt(ai.grand_total), 1000)
+
+	def test_order_of_the_older_down_payment_type_is_rejected(self):
+		so = make_order(1000)
+		so.db_set("custom_invoice_type", "Down Payment Invoice")
+
+		with self.assertRaises(frappe.ValidationError):
+			make_advance_invoice(so.name, args={"mode": "items"})
+
+	def test_percentage_lines_per_tax_group_show_rate_not_template_name(self):
+		template = make_item_tax_template()
+		so = make_order(
+			items=[
+				{"item_code": ITEM, "qty": 1, "rate": 600},
+				{"item_code": ITEM_2, "qty": 1, "rate": 400, "item_tax_template": template},
+			],
+			taxes=(VAT_19, {**VAT_19, "account_head": "Umsatzsteuer 7 % - _TC2", "rate": 0}),
+		)
+
+		lines = make_advance_invoice(so.name, args={"mode": "percentage", "percentage": 50}).items
+
+		self.assertEqual([flt(line.rate) for line in lines], [300, 200])
+		self.assertFalse(any(template in line.description for line in lines))
+		self.assertIn("7 %", lines[1].description)
+
+	def test_draft_status_and_unique_number(self):
+		so = make_order(1000)
+		first = make_advance_invoice(so.name, args={"mode": "items"})
+		first.insert()
+		self.assertEqual(first.status, "Draft")
+		first.submit()
+
+		# A series reset must not issue the same number twice.
+		series = NamingSeries(first.naming_series)
+		series.update_counter(series.get_current_value() - 1)
+		second = make_advance_invoice(so.name, args={"mode": "items"})
+		second.insert()
+		with self.assertRaises(frappe.UniqueValidationError):
+			second.submit()
+
+	def test_cancelled_invoice_can_be_amended(self):
+		ai = submitted_advance_invoice(make_order(1000))
+		ai.cancel()
+
+		amended = frappe.copy_doc(ai, ignore_no_copy=False)  # as the form does
+		amended.docstatus = 0
+		amended.amended_from = ai.name
+		amended.insert()
+		amended.submit()
+
+		self.assertNotEqual(amended.title, ai.title)
+		self.assertEqual(amended.status, "Open")
+
+	def test_percentage_out_of_range_is_rejected(self):
+		so = make_order()
+		for percentage in (0, 101):
+			with self.assertRaises(frappe.ValidationError):
+				make_advance_invoice(so.name, args={"mode": "percentage", "percentage": percentage})
+
+	def test_sales_order_opens_a_new_invoice(self):
+		# The Sales Order's dialog calls make_mapped_doc, which passes args as flags.
+		so = make_order(1000)
+
+		ai = make_mapped_doc(
+			MAKE_ADVANCE_INVOICE, so.name, args=json.dumps({"mode": "percentage", "percentage": 25})
+		)
+		frappe.flags.args = None
+
+		self.assertEqual(ai.sales_order, so.name)
+		self.assertEqual(flt(ai.net_total), 250)
+
+	def test_form_maps_into_the_open_draft(self):
+		# "Get Items from Sales Order" calls map_docs with the unsaved form document.
+		so = make_order(1000)
+		draft = frappe.new_doc("Advance Invoice")
+		draft.name = "new-advance-invoice-1"
+		draft.posting_date = add_days(nowdate(), 2)
+		draft.sales_order = so.name
+		# A default template filled in by the form; the order's taxes must win.
+		draft.append(
+			"taxes",
+			{"charge_type": "On Net Total", "account_head": VAT_ACCOUNT, "description": "zero", "rate": 0},
+		)
+
+		for args in ({"mode": "items"}, {"mode": "percentage", "percentage": 20}):
+			ai = map_docs(MAKE_ADVANCE_INVOICE, json.dumps([so.name]), draft.as_json(), json.dumps(args))
+			self.assertEqual(ai.name, draft.name)
+			self.assertEqual(getdate(ai.posting_date), getdate(add_days(nowdate(), 2)))
+			self.assertEqual([flt(tax.rate) for tax in ai.taxes], [19])
+
+		self.assertEqual(flt(ai.net_total), 200)
+		self.assertEqual(flt(ai.grand_total), 238)
+
+
+class TestAdvanceInvoicePricing(IntegrationTestCase):
+	def test_items_mode_keeps_order_prices_when_pricing_rules_change(self):
+		pricing_rule = frappe.get_doc(
+			{
+				"doctype": "Pricing Rule",
+				"title": "_Test Advance Invoice Rate",
+				"apply_on": "Item Code",
+				"items": [{"item_code": ITEM}],
+				"selling": 1,
+				"company": COMPANY,
+				"currency": "EUR",
+				"rate_or_discount": "Rate",
+				"rate": 400,
+			}
+		).insert()
+		self.addCleanup(frappe.db.set_value, "Pricing Rule", pricing_rule.name, "disable", 1)
+		so = make_order(1000)
+		self.assertEqual(flt(so.items[0].rate), 400)
+
+		pricing_rule.rate = 300
+		pricing_rule.save()
+		ai = make_advance_invoice(so.name, args={"mode": "items"})
+		ai.insert()
+		ai.save()
+
+		self.assertEqual(flt(ai.items[0].rate), 400)
+		self.assertEqual(flt(ai.net_total), 800)
+
+
+class TestAdvanceInvoiceDueDate(IntegrationTestCase):
+	def test_plan_row_sets_share_and_due_date(self):
+		first_due, second_due = add_days(nowdate(), 7), add_days(nowdate(), 30)
+		so = make_order(1000, schedule=[(30, first_due), (30, second_due), (40, add_days(nowdate(), 60))])
+		self.assertEqual(get_dialog_data(so.name)["percentage"], 30)
+
+		first = submitted_advance_invoice(so, 20)
+		self.assertEqual([getdate(row.due_date) for row in first.payment_schedule], [getdate(first_due)])
+		# 20 % of the first 30 % invoiced: 10 % of that row are left
+		self.assertEqual(get_dialog_data(so.name)["percentage"], 10)
+
+		submitted_advance_invoice(so, 10)
+		second = submitted_advance_invoice(so, 30)
+		self.assertEqual(getdate(second.due_date), getdate(second_due))
+
+		# The last row belongs to the final invoice: no prefill, credit days apply.
+		self.assertIsNone(get_dialog_data(so.name)["percentage"])
+		third = submitted_advance_invoice(so, 10)
+		credit_days = frappe.db.get_single_value("Advance Invoice Settings", "credit_days")
+		self.assertEqual(getdate(third.due_date), getdate(add_days(third.posting_date, credit_days)))
+
+	def test_plan_row_date_is_never_before_posting_date(self):
+		so = make_order(
+			transaction_date=add_days(nowdate(), -30),
+			schedule=[(50, add_days(nowdate(), -20)), (50, add_days(nowdate(), 30))],
+		)
+
+		ai = submitted_advance_invoice(so, 50)
+
+		self.assertEqual(getdate(ai.due_date), getdate(ai.posting_date))
+
+	def test_single_term_template_applies_to_posting_date_with_discount(self):
+		template = make_single_term_template()
+		so = make_order(payment_terms_template=template)
+
+		ai = submitted_advance_invoice(so, 30)
+
+		[row] = ai.payment_schedule
+		self.assertEqual(ai.payment_terms_template, template)
+		self.assertEqual(getdate(row.due_date), getdate(add_days(ai.posting_date, 14)))
+		self.assertEqual(getdate(row.discount_date), getdate(add_days(ai.posting_date, 7)))
+		self.assertEqual(flt(row.discount), 2)
+
+	def test_without_plan_or_template_credit_days_apply(self):
+		original = frappe.db.get_single_value("Advance Invoice Settings", "credit_days")
+		self.addCleanup(frappe.db.set_single_value, "Advance Invoice Settings", "credit_days", original)
+		frappe.db.set_single_value("Advance Invoice Settings", "credit_days", 21)
+		so = make_order()
+
+		ai = submitted_advance_invoice(so, 30)
+
+		self.assertEqual(len(ai.payment_schedule), 1)
+		self.assertEqual(getdate(ai.due_date), getdate(add_days(ai.posting_date, 21)))
+		self.assertFalse(ai.payment_terms_template)
+
+
+def make_item_tax_template():
+	name = "_Test Advance Invoice 7 % - _TC2"
+	if not frappe.db.exists("Item Tax Template", name):
+		frappe.get_doc(
+			{
+				"doctype": "Item Tax Template",
+				"title": "_Test Advance Invoice 7 %",
+				"company": COMPANY,
+				"taxes": [
+					{"tax_type": VAT_ACCOUNT, "tax_rate": 0},
+					{"tax_type": "Umsatzsteuer 7 % - _TC2", "tax_rate": 7},
+				],
+			}
+		).insert()
+	return name
+
+
+def make_single_term_template():
+	term = "_Test Advance Invoice 14 days, 2 % in 7"
+	if not frappe.db.exists("Payment Term", term):
+		frappe.get_doc(
+			{
+				"doctype": "Payment Term",
+				"payment_term_name": term,
+				"due_date_based_on": "Day(s) after invoice date",
+				"credit_days": 14,
+				"invoice_portion": 100,
+				"discount_type": "Percentage",
+				"discount": 2,
+				"discount_validity_based_on": "Day(s) after invoice date",
+				"discount_validity": 7,
+			}
+		).insert()
+	template = "_Test Advance Invoice Single Term"
+	if not frappe.db.exists("Payment Terms Template", template):
+		frappe.get_doc(
+			{
+				"doctype": "Payment Terms Template",
+				"template_name": template,
+				"terms": [{"payment_term": term, "invoice_portion": 100}],
+			}
+		).insert()
+	return template
+
+
+class TestAdvanceInvoicePayment(IntegrationTestCase):
+	def test_payments_drive_outstanding_and_status(self):
+		so = make_order(1000)
+		ai = submitted_advance_invoice(so)
+
+		pe = pay(ai, 100)
+		self.assertEqual(pe.advance_invoice, ai.name)
+		self.assertEqual(pe.reference_no, ai.title)
+		self.assertEqual(flt(pe.references[0].allocated_amount), 100)  # partial payment, partial allocation
+		self.assertFalse(pe.taxes)
+		self.assertEqual(ai.status, "Partly Paid")
+		self.assertAlmostEqual(flt(ai.outstanding_amount), flt(ai.grand_total) - 100, places=2)
+
+		pay(ai)
+		self.assertEqual(ai.status, "Paid")
+		self.assertEqual(flt(ai.outstanding_amount), 0)
+
+		pe.cancel()
+		ai.reload()
+		self.assertEqual(ai.status, "Partly Paid")
+		self.assertAlmostEqual(flt(ai.outstanding_amount), 100, places=2)
+
+	def test_overpayment_does_not_block_submit(self):
+		so = make_order(1000)
+		ai = submitted_advance_invoice(so, 30)
+
+		pay(ai, flt(ai.grand_total) + 50)
+
+		self.assertEqual(ai.status, "Paid")
+		self.assertEqual(flt(ai.outstanding_amount), 0)
+
+	def test_unlinked_payment_against_order_goes_to_oldest_open_invoice(self):
+		so = make_order(1000)
+		oldest = submitted_advance_invoice(so, 20)
+		submitted_advance_invoice(so, 20)
+
+		self.assertEqual(get_oldest_open_advance_invoice([so.name], CUSTOMER), oldest.name)
+
+		pe = make_payment_entry(oldest.name, 10)
+		pe.advance_invoice = None
+		pe.reference_date = nowdate()
+		pe.insert()
+		self.assertEqual(pe.advance_invoice, oldest.name)
+
+		pay(oldest)  # now paid: the fallback moves on
+		self.assertNotEqual(get_oldest_open_advance_invoice([so.name], CUSTOMER), oldest.name)
+
+	def test_linked_invoice_must_belong_to_order_and_customer(self):
+		ai = submitted_advance_invoice(make_order(1000))
+		other_order = make_order(1000)
+		other_customer_order = make_order(1000, customer=OTHER_CUSTOMER)
+
+		for so in (other_order, other_customer_order):
+			pe = make_payment_entry(submitted_advance_invoice(so).name)
+			pe.advance_invoice = ai.name
+			pe.reference_date = nowdate()
+			with self.assertRaises(frappe.ValidationError):
+				pe.insert()
+
+	def test_invoice_with_return_cannot_be_linked(self):
+		so = make_order(1000)
+		returned = submitted_advance_invoice(so, 20)
+		make_advance_return(returned.name).insert().submit()
+
+		pe = make_payment_entry(submitted_advance_invoice(so, 20).name)
+		pe.advance_invoice = returned.name
+		pe.reference_date = nowdate()
+		with self.assertRaises(frappe.ValidationError):
+			pe.insert()
+
+	def test_paid_invoice_cannot_be_cancelled(self):
+		ai = submitted_advance_invoice(make_order(1000))
+		pay(ai, 100)
+
+		with self.assertRaises(frappe.LinkExistsError):
+			ai.cancel()
+
+	def test_overdue_job_flags_past_due_invoices(self):
+		so = make_order(1000)
+		ai = submitted_advance_invoice(so)
+		paid = submitted_advance_invoice(so, 10)
+		pay(paid)
+		for invoice in (ai, paid):
+			invoice.db_set("due_date", add_days(nowdate(), -1))
+
+		update_overdue_advance_invoices()
+
+		self.assertEqual(frappe.db.get_value("Advance Invoice", ai.name, "status"), "Overdue")
+		self.assertEqual(frappe.db.get_value("Advance Invoice", paid.name, "status"), "Paid")
+
+
+class TestAdvanceInvoiceReturn(IntegrationTestCase):
+	def test_cancellation_invoice_only_for_unpaid(self):
+		so = make_order(1000)
+		paid = submitted_advance_invoice(so)
+		pay(paid, 50)
+		with self.assertRaises(frappe.ValidationError):
+			make_advance_return(paid.name).insert()
+
+		unpaid = submitted_advance_invoice(so, 20)
+		storno = make_advance_return(unpaid.name)
+		storno.insert()
+		storno.submit()
+		unpaid.reload()
+
+		self.assertEqual(storno.status, "Return")
+		self.assertAlmostEqual(flt(storno.grand_total), -flt(unpaid.grand_total), places=2)
+		self.assertEqual(unpaid.status, "Return Issued")
+		self.assertEqual(flt(unpaid.outstanding_amount), 0)
+		with self.assertRaises(frappe.ValidationError):
+			make_advance_return(unpaid.name).insert()
+
+		storno.cancel()
+		unpaid.reload()
+		self.assertEqual(unpaid.status, "Open")
+		self.assertEqual(flt(unpaid.outstanding_amount), flt(unpaid.grand_total))
+
+		info = get_dialog_data(so.name)
+		self.assertAlmostEqual(info["invoiced"], flt(paid.grand_total) + flt(unpaid.grand_total), places=2)
+		self.assertAlmostEqual(info["received"], 50, places=2)
+
+
+class TestFinalInvoice(IntegrationTestCase):
+	def test_final_invoice_deducts_paid_advances_only(self):
+		so = make_order(1000)
+		paid = submitted_advance_invoice(so, 50)
+		pay(paid)
+		unpaid = submitted_advance_invoice(so, 40)
+
+		si = make_sales_invoice(so.name)
+		si.set_advances()
+		si.insert()
+
+		self.assertEqual(flt(si.net_total), 1000)  # the full order
+		self.assertEqual([row.advance_invoice for row in si.advances], [paid.name])
+		self.assertEqual([row.name for row in get_unpaid_advance_invoices(si)], [unpaid.name])
+
+		si.submit()
+		self.assertAlmostEqual(
+			flt(si.outstanding_amount), flt(si.grand_total) - flt(paid.grand_total), places=2
+		)
+		# ERPNext moves the payment's reference to the invoice; still paid.
+		paid.reload()
+		self.assertEqual(paid.status, "Paid")
+
+	def test_status_stays_paid_after_final_invoice_is_cancelled(self):
+		# Regression: the paid amount was read from the payment's references,
+		# which ERPNext removes when the final invoice is cancelled.
+		so = make_order(1000)
+		ai = submitted_advance_invoice(so, 50)
+		pay(ai)
+		si = make_sales_invoice(so.name)
+		si.set_advances()
+		si.insert()
+		si.submit()
+
+		# This app's older solution forbids cancelling any Sales Invoice.
+		with patch("erpnext_anzahlungsrechnung.scripts.sales_invoice.before_cancel"):
+			si.cancel()
+
+		self.assertEqual(frappe.db.get_value("Advance Invoice", ai.name, "status"), "Paid")
+		ai.update_outstanding_amount()
+		self.assertEqual(ai.status, "Paid")
+		self.assertEqual(flt(ai.outstanding_amount), 0)
+
+	def test_status_stays_paid_after_final_invoice_is_unreconciled(self):
+		so = make_order(1000)
+		ai = submitted_advance_invoice(so, 50)
+		pe = pay(ai)
+		si = make_sales_invoice(so.name)
+		si.set_advances()
+		si.insert()
+		si.submit()
+
+		unreconcile = frappe.get_doc(
+			{
+				"doctype": "Unreconcile Payment",
+				"company": COMPANY,
+				"voucher_type": "Payment Entry",
+				"voucher_no": pe.name,
+			}
+		)
+		unreconcile.add_references()
+		unreconcile.allocations = [row for row in unreconcile.allocations if row.reference_name == si.name]
+		unreconcile.insert()
+		unreconcile.submit()
+
+		self.assertEqual(frappe.db.get_value("Advance Invoice", ai.name, "status"), "Paid")
+		ai.update_outstanding_amount()
+		self.assertEqual(ai.status, "Paid")
+		self.assertEqual(flt(ai.outstanding_amount), 0)

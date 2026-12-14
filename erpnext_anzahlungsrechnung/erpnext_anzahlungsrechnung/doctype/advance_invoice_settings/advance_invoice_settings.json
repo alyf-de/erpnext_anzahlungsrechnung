@@ -1,0 +1,93 @@
+{
+ "actions": [],
+ "allow_bulk_edit": 1,
+ "creation": "2026-12-14 19:14:15.674904",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "percentage_line_section",
+  "position_name",
+  "position_description",
+  "uom",
+  "due_date_section",
+  "credit_days"
+ ],
+ "fields": [
+  {
+   "description": "Used for the lines of an <b>Advance Invoice</b> created as a percentage of a <b>Sales Order</b>.",
+   "fieldname": "percentage_line_section",
+   "fieldtype": "Section Break",
+   "label": "Percentage Line"
+  },
+  {
+   "description": "Leave empty for \"Advance Payment\" in the user's language.",
+   "fieldname": "position_name",
+   "fieldtype": "Data",
+   "label": "Position Name"
+  },
+  {
+   "description": "Jinja template. Available: <code>percentage</code> and <code>sales_order</code> (the <b>Sales Order</b> document). Leave empty for a default text.",
+   "fieldname": "position_description",
+   "fieldtype": "Code",
+   "label": "Position Description",
+   "options": "Jinja"
+  },
+  {
+   "fieldname": "uom",
+   "fieldtype": "Link",
+   "label": "UOM",
+   "options": "UOM"
+  },
+  {
+   "fieldname": "due_date_section",
+   "fieldtype": "Section Break",
+   "label": "Due Date"
+  },
+  {
+   "default": "8",
+   "description": "Due date = posting date plus these days, unless the Sales Order's payment schedule or payment terms template sets it.",
+   "fieldname": "credit_days",
+   "fieldtype": "Int",
+   "label": "Credit Days",
+   "non_negative": 1
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "issingle": 1,
+ "link_display_mode": "Search",
+ "links": [],
+ "modified": "2026-12-14 19:14:15.674904",
+ "modified_by": "Administrator",
+ "module": "ERPNext Anzahlungsrechnung",
+ "name": "Advance Invoice Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "role": "Accounts Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}

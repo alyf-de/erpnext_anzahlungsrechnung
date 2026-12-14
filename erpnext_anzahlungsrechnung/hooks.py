@@ -48,7 +48,14 @@ ignore_translatable_strings_from = ["frappe", "erpnext"]
 # page_js = {"page" : "public/js/file.js"}
 
 # include js in doctype views
-doctype_js = {"Sales Order": "public/js/sales_order.js"}
+doctype_js = {
+	"Sales Order": [
+		"public/js/sales_order.js",
+		"public/js/advance_invoice_dialog.js",
+		"public/js/sales_order_advance_invoice.js",
+	],
+	"Advance Invoice": "public/js/advance_invoice_dialog.js",
+}
 # doctype_list_js = {"doctype" : "public/js/doctype_list.js"}
 # doctype_tree_js = {"doctype" : "public/js/doctype_tree.js"}
 # doctype_calendar_js = {"doctype" : "public/js/doctype_calendar.js"}
@@ -93,7 +100,10 @@ jinja = {
 # ------------
 
 # before_install = "erpnext_anzahlungsrechnung.install.before_install"
-after_install = "erpnext_anzahlungsrechnung.install.after_install"
+after_install = [
+	"erpnext_anzahlungsrechnung.install.after_install",
+	"erpnext_anzahlungsrechnung.advance_invoice.custom_fields.make_custom_fields",
+]
 
 # Uninstallation
 # ------------
@@ -144,12 +154,20 @@ doc_events = {
 		"validate": "erpnext_anzahlungsrechnung.scripts.company.validate",
 	},
 	"Payment Entry": {
-		"on_submit": "erpnext_anzahlungsrechnung.scripts.payment_entry.on_submit",
+		"validate": "erpnext_anzahlungsrechnung.advance_invoice.payment_entry.validate",
+		"on_submit": [
+			"erpnext_anzahlungsrechnung.scripts.payment_entry.on_submit",
+			"erpnext_anzahlungsrechnung.advance_invoice.payment_entry.on_submit",
+		],
+		"on_cancel": "erpnext_anzahlungsrechnung.advance_invoice.payment_entry.on_cancel",
 	},
 	"Sales Invoice": {
 		"before_print": "erpnext_anzahlungsrechnung.scripts.print_and_e_invoice_utils.before_print",
 		"before_validate": "erpnext_anzahlungsrechnung.scripts.sales_invoice.before_validate",
-		"validate": "erpnext_anzahlungsrechnung.scripts.sales_invoice.validate",
+		"validate": [
+			"erpnext_anzahlungsrechnung.scripts.sales_invoice.validate",
+			"erpnext_anzahlungsrechnung.advance_invoice.sales_invoice.validate",
+		],
 		"on_submit": "erpnext_anzahlungsrechnung.scripts.sales_invoice.on_submit",
 		"before_cancel": "erpnext_anzahlungsrechnung.scripts.sales_invoice.before_cancel",
 	},
@@ -161,6 +179,12 @@ doc_events = {
 
 # Scheduled Tasks
 # ---------------
+
+scheduler_events = {
+	"daily": [
+		"erpnext_anzahlungsrechnung.erpnext_anzahlungsrechnung.doctype.advance_invoice.advance_invoice.update_overdue_advance_invoices",
+	],
+}
 
 # scheduler_events = {
 # 	"all": [
@@ -200,7 +224,10 @@ override_doctype_class = {
 }
 
 override_doctype_dashboards = {
-	"Sales Order": ["erpnext_anzahlungsrechnung.sales_order_dashboard.extend_sales_order_dashboard"],
+	"Sales Order": [
+		"erpnext_anzahlungsrechnung.sales_order_dashboard.extend_sales_order_dashboard",
+		"erpnext_anzahlungsrechnung.advance_invoice.sales_order.get_dashboard_data",
+	],
 }
 
 # Overriding Methods
@@ -262,7 +289,7 @@ override_whitelisted_methods = {
 # ]
 
 # Automatically update python controller files with type annotations for this app.
-# export_python_type_annotations = True
+export_python_type_annotations = True
 
 # default_log_clearing_doctypes = {
 # 	"Logging DocType Name": 30  # days to retain logs

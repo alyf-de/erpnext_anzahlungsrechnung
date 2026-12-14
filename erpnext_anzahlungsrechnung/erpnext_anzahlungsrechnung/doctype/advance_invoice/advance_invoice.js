@@ -1,0 +1,127 @@
+// Copyright (c) 2026, ALYF GmbH and contributors
+// For license information, please see license.txt
+/* global erpnext */
+
+// erpnext.sales_common is loaded globally by ERPNext's desk bundle.
+
+erpnext.sales_common.setup_selling_controller();
+
+frappe.provide("erpnext_anzahlungsrechnung.advance_invoice");
+
+erpnext_anzahlungsrechnung.advance_invoice.AdvanceInvoiceController = class AdvanceInvoiceController extends (
+	erpnext.selling.SellingController
+) {
+	setup() {
+		// As in ERPNext's sales_order.js: TransactionController.setup() recalculates
+		// on changes in rows of this tax table.
+		this.frm.cscript.tax_table = "Sales Taxes and Charges";
+		erpnext.TransactionController.prototype.setup.call(this);
+		this.frm.email_field = "contact_email";
+	}
+
+	onload() {
+		super.onload();
+		this.setup_queries();
+	}
+
+	setup_queries() {
+		const frm = this.frm;
+
+		frm.set_query("company_address", (doc) => ({
+			query: "frappe.contacts.doctype.address.address.address_query",
+			filters: { link_doctype: "Company", link_name: doc.company },
+		}));
+
+		frm.set_query("customer_address", (doc) => ({
+			query: "frappe.contacts.doctype.address.address.address_query",
+			filters: { link_doctype: "Customer", link_name: doc.customer },
+		}));
+
+		frm.set_query("contact_person", (doc) => ({
+			query: "frappe.contacts.doctype.contact.contact.contact_query",
+			filters: { link_doctype: "Customer", link_name: doc.customer },
+		}));
+
+		frm.set_query("sales_order", (doc) => ({
+			filters: { customer: doc.customer, company: doc.company, docstatus: 1 },
+		}));
+	}
+
+	refresh() {
+		super.refresh();
+		const doc = this.frm.doc;
+		const method = erpnext_anzahlungsrechnung.advance_invoice.METHOD;
+
+		if (
+			doc.docstatus === 1 &&
+			!doc.is_return &&
+			!["Paid", "Return Issued"].includes(doc.status)
+		) {
+			this.frm.add_custom_button(
+				__("Payment Entry"),
+				() =>
+					frappe.model.open_mapped_doc({
+						method: `${method}.make_payment_entry`,
+						frm: this.frm,
+					}),
+				__("Create")
+			);
+		}
+
+		if (
+			doc.docstatus === 1 &&
+			!doc.is_return &&
+			doc.status !== "Return Issued" &&
+			flt(doc.outstanding_amount) === flt(doc.grand_total)
+		) {
+			this.frm.add_custom_button(
+				__("Cancellation Invoice"),
+				() =>
+					frappe.model.open_mapped_doc({
+						method: `${method}.make_advance_return`,
+						frm: this.frm,
+					}),
+				__("Create")
+			);
+		}
+
+		this.add_get_items_button();
+	}
+
+	customer() {
+		if (this.frm.doc.customer) {
+			erpnext.utils.get_party_details(this.frm);
+		}
+	}
+
+	sales_order() {
+		// refresh does not run when the order is picked.
+		this.add_get_items_button();
+	}
+
+	posting_date() {
+		super.posting_date();
+		// The server sets the due date from the order again on save.
+		this.frm.clear_table("payment_schedule");
+		this.frm.refresh_field("payment_schedule");
+	}
+
+	add_get_items_button() {
+		const doc = this.frm.doc;
+		const has_items = (doc.items || []).some((row) => row.item_code || row.description);
+		if (doc.docstatus === 0 && doc.sales_order && !has_items) {
+			this.frm.add_custom_button(__("Get Items from Sales Order"), () =>
+				erpnext_anzahlungsrechnung.advance_invoice.show_dialog(this.frm)
+			);
+		}
+	}
+};
+
+{
+	// nosemgrep: frappe-semgrep-rules.rules.frappe-cur-frm-usage
+	const frm = cur_frm;
+	extend_cscript(
+		frm.cscript,
+		new erpnext_anzahlungsrechnung.advance_invoice.AdvanceInvoiceController({ frm })
+	);
+}
