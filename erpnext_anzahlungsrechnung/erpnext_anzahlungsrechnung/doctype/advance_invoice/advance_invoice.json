@@ -39,6 +39,7 @@
   "column_break_address",
   "company_address",
   "company_address_display",
+  "company_contact_person",
   "section_currency",
   "currency",
   "conversion_rate",
@@ -97,7 +98,12 @@
   "language",
   "column_break_more_info",
   "select_print_heading",
-  "total_qty"
+  "total_qty",
+  "section_einvoice",
+  "einvoice_profile",
+  "einvoice_is_correct",
+  "validation_errors",
+  "validation_warnings"
  ],
  "fields": [
   {
@@ -702,6 +708,54 @@
    "label": "Ignore Pricing Rule",
    "print_hide": 1,
    "read_only": 1
+  },
+  {
+   "depends_on": "eval:frappe.boot.versions.eu_einvoice",
+   "fieldname": "section_einvoice",
+   "fieldtype": "Section Break",
+   "label": "E Invoice"
+  },
+  {
+   "fieldname": "einvoice_profile",
+   "fieldtype": "Select",
+   "label": "E Invoice Profile",
+   "options": "\nBASIC\nEN 16931\nEXTENDED\nXRECHNUNG",
+   "print_hide": 1
+  },
+  {
+   "default": "0",
+   "depends_on": "eval:!!doc.einvoice_profile",
+   "fieldname": "einvoice_is_correct",
+   "fieldtype": "Check",
+   "label": "E Invoice Is Correct",
+   "no_copy": 1,
+   "print_hide": 1,
+   "read_only": 1
+  },
+  {
+   "depends_on": "eval:doc.einvoice_profile && !doc.einvoice_is_correct",
+   "fieldname": "validation_errors",
+   "fieldtype": "Text",
+   "label": "Validation Errors",
+   "no_copy": 1,
+   "print_hide": 1,
+   "read_only": 1
+  },
+  {
+   "depends_on": "eval:doc.einvoice_profile && doc.validation_warnings",
+   "fieldname": "validation_warnings",
+   "fieldtype": "Text",
+   "label": "Validation Warnings",
+   "no_copy": 1,
+   "print_hide": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "company_contact_person",
+   "fieldtype": "Link",
+   "label": "Company Contact Person",
+   "options": "Contact",
+   "print_hide": 1
   },
   {
    "default": "0",

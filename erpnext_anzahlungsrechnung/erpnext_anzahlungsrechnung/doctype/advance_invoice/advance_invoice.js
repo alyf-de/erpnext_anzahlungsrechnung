@@ -87,6 +87,16 @@ erpnext_anzahlungsrechnung.advance_invoice.AdvanceInvoiceController = class Adva
 		}
 
 		this.add_get_items_button();
+
+		// Only submitted: a draft has no number yet.
+		if (frappe.boot.versions.eu_einvoice && doc.docstatus === 1 && doc.einvoice_profile) {
+			const args = new URLSearchParams({ doctype: doc.doctype, name: doc.name });
+			this.frm.page.add_menu_item(__("Download eInvoice"), () =>
+				window.open(
+					`/api/method/eu_einvoice.european_e_invoice.einvoice.download_einvoice?${args}`
+				)
+			);
+		}
 	}
 
 	make_cancellation_invoice() {

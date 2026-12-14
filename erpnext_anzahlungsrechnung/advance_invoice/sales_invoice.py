@@ -8,7 +8,7 @@ saving the invoice lists them as a warning.
 
 import frappe
 from frappe import _
-from frappe.utils import fmt_money
+from frappe.utils import flt, fmt_money
 
 from erpnext_anzahlungsrechnung.erpnext_anzahlungsrechnung.doctype.advance_invoice.advance_invoice import (
 	OPEN_STATUSES,
@@ -55,6 +55,81 @@ def set_advance_invoice_on_advances(doc):
 	for row in doc.advances:
 		if row.reference_type == "Payment Entry":
 			row.advance_invoice = advance_invoice_by_payment.get(row.reference_name)
+
+
+def get_paid_advance_invoices(doc) -> list[frappe._dict]:
+	"""Advance Invoices deducted on this Sales Invoice through its ``advances``
+	rows, oldest first, each with:
+
+	- ``title``, ``posting_date``;
+	- ``gross``: the amount deducted here;
+	- ``taxes``: the Advance Invoice's VAT rows (all but "Actual" charges), each
+	  ``description``, ``rate`` and ``tax_amount``, scaled by the share of the
+	  Advance Invoice deducted here; ``vat`` is their sum;
+	- ``net``: gross minus vat, so it includes the share of "Actual" charges such
+	  as freight.
+
+	The Advance Invoice comes from the Payment Entry, not from the row's mirrored
+	``advance_invoice``: eu_einvoice's validate hook may run before ours sets it.
+	"""
+	allocated_by_payment = {}
+	for row in doc.advances:
+		if row.reference_type == "Payment Entry" and flt(row.allocated_amount) > 0:
+			allocated = allocated_by_payment.get(row.reference_name, 0) + flt(row.allocated_amount)
+			allocated_by_payment[row.reference_name] = allocated
+	if not allocated_by_payment:
+		return []
+
+	gross_by_advance_invoice = {}
+	for payment, advance_invoice in frappe.get_all(
+		"Payment Entry",
+		filters=[
+			["Payment Entry", "name", "in", list(allocated_by_payment)],
+			["Payment Entry", "advance_invoice", "is", "set"],
+		],
+		fields=["name", "advance_invoice"],
+		as_list=True,
+	):
+		gross = gross_by_advance_invoice.get(advance_invoice, 0) + allocated_by_payment[payment]
+		gross_by_advance_invoice[advance_invoice] = gross
+	if not gross_by_advance_invoice:
+		return []
+
+	advance_invoices = frappe.get_all(
+		"Advance Invoice",
+		filters=[["Advance Invoice", "name", "in", list(gross_by_advance_invoice)]],
+		fields=["name", "title", "posting_date", "grand_total"],
+		order_by="posting_date asc, creation asc",
+	)
+	vat_rows = frappe.get_all(
+		"Sales Taxes and Charges",
+		filters=[
+			["Sales Taxes and Charges", "parenttype", "=", "Advance Invoice"],
+			["Sales Taxes and Charges", "parent", "in", list(gross_by_advance_invoice)],
+			["Sales Taxes and Charges", "charge_type", "!=", "Actual"],
+			["Sales Taxes and Charges", "tax_amount_after_discount_amount", "!=", 0],
+		],
+		fields=["parent", "description", "rate", "account_head", "tax_amount_after_discount_amount"],
+		order_by="idx asc",
+	)
+	precision = doc.precision("grand_total")
+	for advance_invoice in advance_invoices:
+		gross = flt(gross_by_advance_invoice[advance_invoice.name], precision)
+		share = gross / flt(advance_invoice.grand_total)
+		taxes = [
+			frappe._dict(
+				description=row.description,
+				# Rows taxed through Item Tax Templates have rate 0; the account knows it.
+				rate=flt(row.rate) or flt(frappe.get_cached_value("Account", row.account_head, "tax_rate")),
+				tax_amount=flt(row.tax_amount_after_discount_amount * share, precision),
+			)
+			for row in vat_rows
+			if row.parent == advance_invoice.name
+		]
+		vat = flt(sum(tax.tax_amount for tax in taxes), precision)
+		advance_invoice.update(gross=gross, vat=vat, net=flt(gross - vat, precision), taxes=taxes)
+
+	return advance_invoices
 
 
 def get_unpaid_advance_invoices(doc) -> list:
