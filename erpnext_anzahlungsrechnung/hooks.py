@@ -161,13 +161,22 @@ doc_events = {
 	"Company": {
 		"validate": "erpnext_anzahlungsrechnung.scripts.company.validate",
 	},
+	"Journal Entry": {
+		"on_cancel": "erpnext_anzahlungsrechnung.advance_invoice.accounting.on_consumer_cancel",
+	},
 	"Payment Entry": {
 		"validate": "erpnext_anzahlungsrechnung.advance_invoice.payment_entry.validate",
 		"on_submit": [
 			"erpnext_anzahlungsrechnung.scripts.payment_entry.on_submit",
 			"erpnext_anzahlungsrechnung.advance_invoice.payment_entry.on_submit",
+			"erpnext_anzahlungsrechnung.advance_invoice.accounting.on_payment_entry_submit",
 		],
-		"on_cancel": "erpnext_anzahlungsrechnung.advance_invoice.payment_entry.on_cancel",
+		"on_update_after_submit": "erpnext_anzahlungsrechnung.advance_invoice.accounting.on_payment_entry_update",
+		"before_cancel": "erpnext_anzahlungsrechnung.advance_invoice.accounting.on_payment_entry_cancel",
+		"on_cancel": [
+			"erpnext_anzahlungsrechnung.advance_invoice.payment_entry.on_cancel",
+			"erpnext_anzahlungsrechnung.advance_invoice.accounting.on_consumer_cancel",
+		],
 	},
 	"Sales Invoice": {
 		"after_einvoice_generation": "erpnext_anzahlungsrechnung.advance_invoice.einvoice.add_advance_payments_note",
@@ -182,11 +191,17 @@ doc_events = {
 			"erpnext_anzahlungsrechnung.advance_invoice.sales_invoice.update_advance_invoice_status",
 		],
 		"before_cancel": "erpnext_anzahlungsrechnung.scripts.sales_invoice.before_cancel",
-		"on_cancel": "erpnext_anzahlungsrechnung.advance_invoice.sales_invoice.update_advance_invoice_status",
+		"on_cancel": [
+			"erpnext_anzahlungsrechnung.advance_invoice.accounting.on_consumer_cancel",
+			"erpnext_anzahlungsrechnung.advance_invoice.sales_invoice.update_advance_invoice_status",
+		],
 	},
 	"Sales Order": {
 		"before_validate": "erpnext_anzahlungsrechnung.scripts.sales_order.before_validate",
 		"before_update_after_submit": "erpnext_anzahlungsrechnung.scripts.sales_order.before_update_after_submit",
+	},
+	"Unreconcile Payment": {
+		"on_submit": "erpnext_anzahlungsrechnung.advance_invoice.accounting.on_unreconcile",
 	},
 }
 

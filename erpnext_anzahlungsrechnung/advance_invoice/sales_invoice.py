@@ -113,7 +113,8 @@ def get_paid_advance_invoices(doc) -> list[frappe._dict]:
 
 def get_vat_share(advance_invoice: str, gross: float, precision: int) -> list[frappe._dict]:
 	"""The VAT rows of an Advance Invoice (all but "Actual" charges), scaled to
-	the part ``gross`` of its grand total: ``description``, ``rate``, ``tax_amount``."""
+	the part ``gross`` of its grand total: ``description``, ``rate``, ``account_head``,
+	``tax_amount``."""
 	share = gross / flt(frappe.db.get_value("Advance Invoice", advance_invoice, "grand_total"))
 	vat_rows = frappe.get_all(
 		"Sales Taxes and Charges",
@@ -131,6 +132,7 @@ def get_vat_share(advance_invoice: str, gross: float, precision: int) -> list[fr
 			description=row.description,
 			# Rows taxed through Item Tax Templates have rate 0; the account knows it.
 			rate=flt(row.rate) or flt(frappe.get_cached_value("Account", row.account_head, "tax_rate")),
+			account_head=row.account_head,
 			tax_amount=flt(row.tax_amount_after_discount_amount * share, precision),
 		)
 		for row in vat_rows

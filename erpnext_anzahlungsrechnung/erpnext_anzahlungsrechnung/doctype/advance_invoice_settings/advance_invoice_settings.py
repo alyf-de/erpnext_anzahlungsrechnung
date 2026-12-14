@@ -21,6 +21,7 @@ class AdvanceInvoiceSettings(Document):
 	if TYPE_CHECKING:
 		from frappe.types import DF
 
+		book_advance_vat: DF.Check
 		credit_days: DF.Int
 		default_percentage: DF.Percent
 		item_description: DF.SmallText | None

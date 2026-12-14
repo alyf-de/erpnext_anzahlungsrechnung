@@ -362,7 +362,17 @@ class TestAdvanceInvoiceEInvoice(IntegrationTestCase):
 		[advance] = get_paid_advance_invoices(self.make_final_invoice(so))
 
 		self.assertEqual((advance.gross, advance.net, advance.vat), (129, 110, 19))
-		self.assertEqual(advance.taxes, [{"description": "VAT 19 %", "rate": 19, "tax_amount": 19}])
+		self.assertEqual(
+			advance.taxes,
+			[
+				{
+					"description": "VAT 19 %",
+					"rate": 19,
+					"account_head": VAT_19["account_head"],
+					"tax_amount": 19,
+				}
+			],
+		)
 
 	def test_deducted_vat_per_rate(self):
 		template = make_item_tax_template()

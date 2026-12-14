@@ -13,6 +13,8 @@
   "uom",
   "due_date_section",
   "credit_days",
+  "accounting_section",
+  "book_advance_vat",
   "sales_order_section",
   "show_advance_in_sales_order_list"
  ],
@@ -41,6 +43,18 @@
    "fieldtype": "Int",
    "label": "Credit Days",
    "non_negative": 1
+  },
+  {
+   "fieldname": "accounting_section",
+   "fieldtype": "Section Break",
+   "label": "Accounting"
+  },
+  {
+   "default": "0",
+   "description": "Books the VAT of an <b>Advance Invoice</b> when its payment is received and releases it when a <b>Sales Invoice</b> consumes the payment. Recommended together with the <b>Company</b> settings \"Book Advance Payments in Separate Party Account\" (so the net advance sits on a liability account) and \"Reconciliation Takes Effect On\" = \"Oldest Of Invoice Or Advance\".",
+   "fieldname": "book_advance_vat",
+   "fieldtype": "Check",
+   "label": "Book VAT on Advance Payments"
   },
   {
    "description": "Prefills the dialog for the first <b>Advance Invoice</b> of a <b>Sales Order</b>. Not used when the payment terms of the order split the amount: then each row of the payment schedule sets the percentage.",
