@@ -225,6 +225,24 @@ class TestAdvanceInvoiceCreation(IntegrationTestCase):
 		self.assertEqual(line.description, f"30.0 % of {so.name}")
 		self.assertEqual(line.uom, "Unit")
 
+	def test_percentage_line_is_worded_in_the_language_of_the_order(self):
+		translation = frappe.get_doc(
+			{
+				"doctype": "Translation",
+				"language": "de",
+				"source_text": "Advance Payment",
+				"translated_text": "Anzahlung (Test)",
+			}
+		).insert()
+		self.addCleanup(translation.delete)
+		so = make_order(1000)
+		so.db_set("language", "de")
+		self.assertNotEqual(frappe.local.lang, "de")
+
+		ai = make_advance_invoice(so.name, args={"mode": "percentage", "percentage": 30})
+
+		self.assertEqual(ai.items[0].item_name, "Anzahlung (Test)")
+
 	def test_items_mode_leaves_full_quantity_for_the_final_invoice(self):
 		# No billing via so_detail, otherwise make_sales_invoice would take the rest only.
 		so = make_order(1000)

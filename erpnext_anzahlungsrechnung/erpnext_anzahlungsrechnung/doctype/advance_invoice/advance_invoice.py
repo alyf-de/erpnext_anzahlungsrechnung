@@ -501,7 +501,8 @@ def make_advance_invoice(
 def get_percentage_items(sales_order, percentage: float) -> list[dict]:
 	"""One Advance Invoice Item per item tax template of the order, billing
 	``percentage`` of that group's net amount. Name, description (Jinja) and
-	UOM come from **Advance Invoice Settings**."""
+	UOM come from **Advance Invoice Settings**; the default texts are in the
+	print language of the order."""
 	settings = frappe.get_cached_doc("Advance Invoice Settings")
 	if settings.position_description:
 		# nosemgrep: frappe-semgrep-rules.rules.security.frappe-ssti
@@ -510,7 +511,9 @@ def get_percentage_items(sales_order, percentage: float) -> list[dict]:
 		)
 	else:
 		percentage_text = frappe.utils.fmt_money(percentage, precision=0 if percentage.is_integer() else 2)
-		description = _("{0} % advance payment for Sales Order {1}").format(percentage_text, sales_order.name)
+		description = _("{0} % advance payment for Sales Order {1}", sales_order.language).format(
+			percentage_text, sales_order.name
+		)
 
 	net_by_template = {}
 	for item in sales_order.items:
@@ -526,7 +529,7 @@ def get_percentage_items(sales_order, percentage: float) -> list[dict]:
 		tax_rates = get_tax_rates(template) if template and len(net_by_template) > 1 else ""
 		items.append(
 			{
-				"item_name": settings.position_name or _("Advance Payment"),
+				"item_name": settings.position_name or _("Advance Payment", sales_order.language),
 				"description": f"{description} ({tax_rates})" if tax_rates else description,
 				"qty": 1,
 				"uom": settings.uom,
