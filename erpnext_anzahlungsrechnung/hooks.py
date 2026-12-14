@@ -94,6 +94,7 @@ jinja = {
 		"erpnext_anzahlungsrechnung.erpnext_anzahlungsrechnung.doctype.down_payment_invoice.down_payment_tax_allocation",
 		"erpnext_anzahlungsrechnung.scripts.print_and_e_invoice_utils.get_final_invoice_prior_down_payments",
 		"erpnext_anzahlungsrechnung.advance_invoice.sales_invoice.get_paid_advance_invoices",
+		"erpnext_anzahlungsrechnung.advance_invoice.print_format.get_tax_base",
 	],
 }
 

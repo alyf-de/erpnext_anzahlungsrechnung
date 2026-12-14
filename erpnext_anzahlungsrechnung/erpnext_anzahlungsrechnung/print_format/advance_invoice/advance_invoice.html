@@ -150,8 +150,9 @@
 					<td colspan="4">
 						{{ tax.description | striptags }}
 						{#- The net amount this tax was charged on, needed when rates are mixed. -#}
-						{% if tax.charge_type != "Actual" and doc.taxes | length > 1 %}
-						({{ _("on {0}").format(tax.get_formatted("net_amount")) }})
+						{% set tax_base = get_tax_base(doc, tax) %}
+						{% if doc.taxes | length > 1 and tax_base %}
+						({{ _("on {0}").format(frappe.utils.fmt_money(tax_base, currency=doc.currency)) }})
 						{% endif %}
 					</td>
 					<td class="text-right">{{ tax.get_formatted("tax_amount_after_discount_amount") }}</td>

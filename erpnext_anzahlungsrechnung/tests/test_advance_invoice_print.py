@@ -12,7 +12,10 @@ from erpnext_anzahlungsrechnung.erpnext_anzahlungsrechnung.doctype.advance_invoi
 	make_advance_return,
 )
 from erpnext_anzahlungsrechnung.tests.test_advance_invoice import (
+	ITEM,
+	ITEM_2,
 	VAT_19,
+	make_item_tax_template,
 	make_order,
 	submitted_advance_invoice,
 )
@@ -54,6 +57,48 @@ class TestAdvanceInvoicePrint(IntegrationTestCase):
 		for amount in (1000, -100, 900, 171, 1071):
 			self.assertIn(frappe.utils.fmt_money(amount, currency="EUR"), html)
 		self.assertNotIn(frappe.utils.fmt_money(190, currency="EUR"), html)
+
+	def test_discount_on_grand_total_prints_the_net_amount_each_tax_is_charged_on(self):
+		# ERPNext leaves `net_amount` of the tax rows at 0 with a discount on the grand total.
+		seven_percent = {
+			**VAT_19,
+			"account_head": "Umsatzsteuer 7 % - _TC2",
+			"description": "VAT 7 %",
+			"rate": 0,
+		}
+		ai = make_advance_invoice(
+			make_order(1000, taxes=(VAT_19, seven_percent)).name, args={"mode": "items"}
+		)
+		ai.apply_discount_on = "Grand Total"
+		ai.discount_amount = 119
+		ai.insert()
+		ai.submit()
+
+		html = " ".join(render(ai).split())
+
+		self.assertIn(f"(on {frappe.utils.fmt_money(900, currency='EUR')})", html)
+		self.assertNotIn(f"(on {frappe.utils.fmt_money(0, currency='EUR')})", html)
+
+	def test_mixed_rates_print_the_net_amount_of_each_rate(self):
+		# ERPNext's own `net_amount` of a tax row counts every line, whatever its rate.
+		seven_percent = {
+			**VAT_19,
+			"account_head": "Umsatzsteuer 7 % - _TC2",
+			"description": "VAT 7 %",
+			"rate": 0,
+		}
+		so = make_order(
+			items=[
+				{"item_code": ITEM, "qty": 1, "rate": 600},
+				{"item_code": ITEM_2, "qty": 1, "rate": 400, "item_tax_template": make_item_tax_template()},
+			],
+			taxes=(VAT_19, seven_percent),
+		)
+
+		html = " ".join(render(submitted_advance_invoice(so, 50)).split())
+
+		self.assertIn(f"VAT 19 % (on {frappe.utils.fmt_money(300, currency='EUR')})", html)
+		self.assertIn(f"VAT 7 % (on {frappe.utils.fmt_money(200, currency='EUR')})", html)
 
 	def test_prices_including_tax_are_printed_net(self):
 		so = make_order(1190, taxes=({**VAT_19, "included_in_print_rate": 1},))
