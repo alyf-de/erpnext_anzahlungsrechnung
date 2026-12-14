@@ -385,7 +385,8 @@ class TestAdvanceInvoiceEInvoice(IntegrationTestCase):
 		without_invoice = f"Advance payment dated {formatdate(plain.posting_date)}"
 		self.assertIn(f"{with_invoice} {vat} {money(-357)}", printed)
 		self.assertIn(f"{without_invoice} {money(-100)}", printed)
-		self.assertEqual(
+		# Both payments are dated today; their order is ERPNext's.
+		self.assertCountEqual(
 			note_rows(note),
 			[f"{with_invoice}: {money(357)} {vat}", f"{without_invoice}: {money(100)}"],
 		)
