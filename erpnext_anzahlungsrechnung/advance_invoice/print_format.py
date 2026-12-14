@@ -3,6 +3,8 @@ from frappe.custom.doctype.property_setter.property_setter import make_property_
 from frappe.utils import flt
 
 PRINT_FORMAT_NAME = "Advance Invoice"
+# For final invoices; a site chooses it as default itself.
+SALES_INVOICE_PRINT_FORMAT_NAME = "Sales Invoice with Advance Payments"
 
 
 def set_default_print_format():

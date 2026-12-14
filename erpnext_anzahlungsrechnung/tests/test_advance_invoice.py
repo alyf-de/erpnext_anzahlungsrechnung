@@ -19,7 +19,10 @@ from frappe.utils import add_days, flt, fmt_money, formatdate, getdate, nowdate
 
 from erpnext_anzahlungsrechnung.advance_invoice.custom_fields import make_custom_fields
 from erpnext_anzahlungsrechnung.advance_invoice.payment_entry import get_oldest_open_advance_invoice
-from erpnext_anzahlungsrechnung.advance_invoice.sales_invoice import get_unpaid_advance_invoices
+from erpnext_anzahlungsrechnung.advance_invoice.sales_invoice import (
+	get_advance_payments,
+	get_unpaid_advance_invoices,
+)
 from erpnext_anzahlungsrechnung.erpnext_anzahlungsrechnung.doctype.advance_invoice.advance_invoice import (
 	get_dialog_data,
 	make_advance_invoice,
@@ -1138,3 +1141,5 @@ class TestFinalInvoice(IntegrationTestCase):
 		self.assertEqual(
 			[(row.reference_name, row.advance_invoice) for row in si.advances], [(pe.name, None)]
 		)
+		[payment] = get_advance_payments(si)
+		self.assertEqual((payment.amount, payment.title, payment.taxes), (100, None, []))

@@ -101,35 +101,74 @@ def get_paid_advance_invoices(doc) -> list[frappe._dict]:
 		fields=["name", "title", "posting_date", "grand_total"],
 		order_by="posting_date asc, creation asc",
 	)
-	vat_rows = frappe.get_all(
-		"Sales Taxes and Charges",
-		filters=[
-			["Sales Taxes and Charges", "parenttype", "=", "Advance Invoice"],
-			["Sales Taxes and Charges", "parent", "in", list(gross_by_advance_invoice)],
-			["Sales Taxes and Charges", "charge_type", "!=", "Actual"],
-			["Sales Taxes and Charges", "tax_amount_after_discount_amount", "!=", 0],
-		],
-		fields=["parent", "description", "rate", "account_head", "tax_amount_after_discount_amount"],
-		order_by="idx asc",
-	)
 	precision = doc.precision("grand_total")
 	for advance_invoice in advance_invoices:
 		gross = flt(gross_by_advance_invoice[advance_invoice.name], precision)
-		share = gross / flt(advance_invoice.grand_total)
-		taxes = [
-			frappe._dict(
-				description=row.description,
-				# Rows taxed through Item Tax Templates have rate 0; the account knows it.
-				rate=flt(row.rate) or flt(frappe.get_cached_value("Account", row.account_head, "tax_rate")),
-				tax_amount=flt(row.tax_amount_after_discount_amount * share, precision),
-			)
-			for row in vat_rows
-			if row.parent == advance_invoice.name
-		]
+		taxes = get_vat_share(advance_invoice.name, gross, precision)
 		vat = flt(sum(tax.tax_amount for tax in taxes), precision)
 		advance_invoice.update(gross=gross, vat=vat, net=flt(gross - vat, precision), taxes=taxes)
 
 	return advance_invoices
+
+
+def get_vat_share(advance_invoice: str, gross: float, precision: int) -> list[frappe._dict]:
+	"""The VAT rows of an Advance Invoice (all but "Actual" charges), scaled to
+	the part ``gross`` of its grand total: ``description``, ``rate``, ``tax_amount``."""
+	share = gross / flt(frappe.db.get_value("Advance Invoice", advance_invoice, "grand_total"))
+	vat_rows = frappe.get_all(
+		"Sales Taxes and Charges",
+		filters=[
+			["Sales Taxes and Charges", "parenttype", "=", "Advance Invoice"],
+			["Sales Taxes and Charges", "parent", "=", advance_invoice],
+			["Sales Taxes and Charges", "charge_type", "!=", "Actual"],
+			["Sales Taxes and Charges", "tax_amount_after_discount_amount", "!=", 0],
+		],
+		fields=["description", "rate", "account_head", "tax_amount_after_discount_amount"],
+		order_by="idx asc",
+	)
+	return [
+		frappe._dict(
+			description=row.description,
+			# Rows taxed through Item Tax Templates have rate 0; the account knows it.
+			rate=flt(row.rate) or flt(frappe.get_cached_value("Account", row.account_head, "tax_rate")),
+			tax_amount=flt(row.tax_amount_after_discount_amount * share, precision),
+		)
+		for row in vat_rows
+	]
+
+
+def get_advance_payments(doc) -> list[frappe._dict]:
+	"""The payments deducted on this Sales Invoice, one per ``advances`` row,
+	oldest first, for the print: ``posting_date`` (when it was received) and
+	``amount``; for a payment on an Advance Invoice also its ``title`` and the VAT
+	contained in the amount (``taxes``, see `get_vat_share`)."""
+	precision = doc.precision("grand_total")
+	# ponytail: looked up at print time, not frozen on the row. A submitted invoice
+	# keeps its statement because an Advance Invoice deducted on it cannot get a
+	# Cancellation Invoice; only cancelling an earlier one afterwards would change it.
+	advance_invoice_by_payment = get_advance_invoice_by_payment(doc)
+	payments = []
+	for row in doc.advances:
+		amount = flt(row.allocated_amount, precision)
+		if amount <= 0:
+			continue
+
+		payment = frappe._dict(
+			posting_date=frappe.db.get_value(row.reference_type, row.reference_name, "posting_date"),
+			amount=amount,
+			title=None,
+			taxes=[],
+		)
+		advance_invoice = advance_invoice_by_payment.get(row.reference_name)
+		if advance_invoice:
+			payment.title = frappe.db.get_value("Advance Invoice", advance_invoice, "title")
+			# ponytail: each payment is rounded on its own, so three or more payments on
+			# one Advance Invoice can state a cent more or less VAT in total than the
+			# invoice. Give the last payment the remainder if that ever matters.
+			payment.taxes = get_vat_share(advance_invoice, amount, precision)
+		payments.append(payment)
+
+	return sorted(payments, key=lambda payment: payment.posting_date)
 
 
 def get_unpaid_advance_invoices(doc) -> list:

@@ -1,10 +1,16 @@
 """The standard print format renders an Advance Invoice whose rows add up."""
 
+import re
+
 import frappe
+from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_entry
+from erpnext.selling.doctype.sales_order.sales_order import make_sales_invoice
 from frappe.tests import IntegrationTestCase
+from frappe.utils import nowdate
 
 from erpnext_anzahlungsrechnung.advance_invoice.print_format import (
 	PRINT_FORMAT_NAME,
+	SALES_INVOICE_PRINT_FORMAT_NAME,
 	set_default_print_format,
 )
 from erpnext_anzahlungsrechnung.erpnext_anzahlungsrechnung.doctype.advance_invoice.advance_invoice import (
@@ -17,6 +23,7 @@ from erpnext_anzahlungsrechnung.tests.test_advance_invoice import (
 	VAT_19,
 	make_item_tax_template,
 	make_order,
+	pay,
 	submitted_advance_invoice,
 )
 
@@ -132,3 +139,111 @@ class TestAdvanceInvoicePrint(IntegrationTestCase):
 		self.assertIn(storno.title, html)
 		self.assertIn(ai.title, html)
 		self.assertIn(storno.get_formatted("grand_total"), html)
+
+
+def money(amount) -> str:
+	return frappe.utils.fmt_money(amount, currency="EUR")
+
+
+def render_sales_invoice(doc) -> str:
+	"""The text of the print, without markup."""
+	html = frappe.get_print(
+		"Sales Invoice", doc.name, print_format=SALES_INVOICE_PRINT_FORMAT_NAME, no_letterhead=1
+	)
+	text_only = re.sub(r"<[^>]+>", " ", html)
+	return " ".join(text_only.split())
+
+
+def pay_order(so, amount):
+	"""A payment against the order that belongs to no Advance Invoice."""
+	pe = get_payment_entry("Sales Order", so.name, party_amount=amount)
+	pe.reference_no = "_Test plain payment"
+	pe.reference_date = nowdate()
+	pe.insert()
+	pe.submit()
+	return pe
+
+
+def final_invoice(so):
+	si = make_sales_invoice(so.name)
+	si.set_advances()
+	si.insert()
+	si.submit()
+	return si
+
+
+class TestFinalInvoicePrint(IntegrationTestCase):
+	def test_final_invoice_states_the_vat_in_each_deducted_advance(self):
+		seven_percent = {
+			**VAT_19,
+			"account_head": "Umsatzsteuer 7 % - _TC2",
+			"description": "VAT 7 %",
+			"rate": 0,
+		}
+		so = make_order(
+			items=[
+				{"item_code": ITEM, "qty": 1, "rate": 600},
+				{"item_code": ITEM_2, "qty": 1, "rate": 400, "item_tax_template": make_item_tax_template()},
+			],
+			taxes=(VAT_19, seven_percent),
+		)
+		paid = submitted_advance_invoice(so, 30)  # 180 + 34.20 and 120 + 8.40
+		pay(paid)
+		partly_paid = submitted_advance_invoice(so, 20)  # 228.40, of which 100 arrive
+		pay(partly_paid, 100)
+		unpaid = submitted_advance_invoice(so, 10)
+		si = make_sales_invoice(so.name)
+		si.set_advances()
+		si.insert()
+		si.submit()
+		self.assertEqual((si.grand_total, si.total_advance), (1142, 442.6))
+
+		html = render_sales_invoice(si)
+		received_on = frappe.utils.formatdate(nowdate())
+
+		self.assertIn(f"Advance payment for {paid.title} dated {received_on}", html)
+		self.assertIn(f"(incl. VAT 19 % {money(34.2)}, 7 % {money(8.4)})", html)
+		self.assertIn(money(-342.6), html)
+		# Only what was received of the second one, with the VAT contained in it.
+		self.assertIn(f"Advance payment for {partly_paid.title} dated {received_on}", html)
+		self.assertIn(f"(incl. VAT 19 % {money(9.98)}, 7 % {money(2.45)})", html)
+		self.assertIn(money(-100), html)
+		self.assertNotIn(unpaid.title, html)
+		self.assertIn(f"Amount Due {money(699.4)}", html)
+
+	def test_invoice_without_advances_has_no_deduction(self):
+		si = make_sales_invoice(make_order(1000).name)
+		si.insert()
+		si.submit()
+
+		html = render_sales_invoice(si)
+
+		self.assertIn(si.name, html)
+		self.assertIn(money(1190), html)
+		self.assertNotIn("incl. VAT", html)
+		self.assertNotIn("Amount Due", html)
+
+	def test_payment_without_advance_invoice_is_deducted_without_vat(self):
+		so = make_order(1000)
+		pay(submitted_advance_invoice(so, 30))
+		payment = pay_order(so, 100)
+		self.assertFalse(payment.advance_invoice)
+
+		html = render_sales_invoice(final_invoice(so))
+
+		self.assertIn(f"(incl. VAT 19 % {money(57)}) {money(-357)}", html)
+		self.assertIn(f"Advance payment dated {frappe.utils.formatdate(nowdate())} {money(-100)}", html)
+		self.assertIn(f"Amount Due {money(733)}", html)
+
+	def test_advances_in_another_currency_are_not_mixed_into_the_totals(self):
+		# USD invoice, EUR receivable account: ERPNext keeps the advance in EUR.
+		so = make_order(1000, currency="USD", conversion_rate=0.9)
+		pay_order(so, 500)
+		si = final_invoice(so)
+		self.assertEqual((si.currency, si.party_account_currency, si.total_advance), ("USD", "EUR", 500))
+
+		html = render_sales_invoice(si)
+
+		self.assertNotIn("Amount Due", html)
+		self.assertIn(f"Total Advance {money(500)}", html)
+		self.assertIn(f"Outstanding Amount {si.get_formatted('outstanding_amount')}", html)
