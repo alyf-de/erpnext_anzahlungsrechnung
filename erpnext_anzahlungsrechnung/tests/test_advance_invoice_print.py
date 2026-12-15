@@ -235,6 +235,23 @@ class TestFinalInvoicePrint(IntegrationTestCase):
 		self.assertIn(f"Advance payment dated {frappe.utils.formatdate(nowdate())} {money(-100)}", html)
 		self.assertIn(f"Amount Due {money(733)}", html)
 
+	def test_later_payment_does_not_change_the_print(self):
+		so = make_order(1000)
+		pay(submitted_advance_invoice(so, 30))
+		si = final_invoice(so)
+		before = render_sales_invoice(si)
+		self.assertIn(f"Amount Due {money(833)}", before)
+
+		pe = get_payment_entry("Sales Invoice", si.name)
+		pe.reference_no = "_Test final payment"
+		pe.reference_date = nowdate()
+		pe.insert()
+		pe.submit()
+		si.reload()
+		self.assertEqual(si.outstanding_amount, 0)
+
+		self.assertEqual(render_sales_invoice(si), before)
+
 	def test_advances_in_another_currency_are_not_mixed_into_the_totals(self):
 		# USD invoice, EUR receivable account: ERPNext keeps the advance in EUR.
 		so = make_order(1000, currency="USD", conversion_rate=0.9)
