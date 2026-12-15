@@ -10,6 +10,7 @@ import re
 from unittest.mock import patch
 
 import frappe
+from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_entry
 from erpnext.selling.doctype.sales_order.sales_order import make_sales_invoice
 from frappe.model.mapper import make_mapped_doc, map_docs
 from frappe.model.naming import NamingSeries
@@ -150,6 +151,14 @@ def pay(ai, amount=None):
 	pe.submit()
 	ai.reload()
 	return pe
+
+
+def add_reference(pe, doctype, name, amount):
+	pe.append(
+		"references", {"reference_doctype": doctype, "reference_name": name, "allocated_amount": amount}
+	)
+	pe.paid_amount += amount
+	pe.received_amount += amount
 
 
 class TestAdvanceInvoiceFormAssets(IntegrationTestCase):
@@ -673,6 +682,21 @@ class TestAdvanceInvoicePayment(IntegrationTestCase):
 		self.assertEqual(ai.status, "Paid")
 		self.assertEqual(flt(ai.outstanding_amount), 0)
 
+	def test_overpayment_shows_a_warning(self):
+		ai = submitted_advance_invoice(make_order(1000), 30)
+
+		def warnings(amount):
+			pe = make_payment_entry(ai.name, amount)
+			pe.reference_date = nowdate()
+			frappe.clear_messages()
+			pe.insert()
+			return [m.get("message") for m in frappe.get_message_log() if "more than" in m.get("message")]
+
+		self.assertFalse(warnings(357))
+		[warning] = warnings(407)
+		self.assertIn(fmt_money(50, currency="EUR"), warning)
+		self.assertIn(ai.title, warning)
+
 	def test_unlinked_payment_against_order_goes_to_oldest_open_invoice(self):
 		so = make_order(1000)
 		oldest = submitted_advance_invoice(so, 20)
@@ -700,6 +724,40 @@ class TestAdvanceInvoicePayment(IntegrationTestCase):
 			pe.reference_date = nowdate()
 			with self.assertRaises(frappe.ValidationError):
 				pe.insert()
+
+	def test_linked_payment_references_one_order_only(self):
+		ai = submitted_advance_invoice(make_order(1000), 20)
+		si = make_sales_invoice(make_order(1000).name)
+		si.insert()
+		si.submit()
+
+		pe = make_payment_entry(ai.name)
+		pe.reference_date = nowdate()
+		add_reference(pe, "Sales Invoice", si.name, 100)
+		pe.insert()  # an invoice next to the order is fine
+		self.assertEqual(pe.advance_invoice, ai.name)
+
+		# Two rows for the same order, as ERPNext makes them per payment term, are one order.
+		add_reference(pe, "Sales Order", ai.sales_order, 10)
+		make_single_term_template()
+		pe.references[-1].payment_term = "_Test Advance Invoice 14 days, 2 % in 7"
+		pe.save()
+
+		# With a second order the whole payment would count towards the invoice.
+		add_reference(pe, "Sales Order", make_order(1000).name, 100)
+		self.assertRaisesRegex(frappe.ValidationError, "can only reference Sales Order", pe.save)
+
+	def test_payment_for_several_orders_gets_no_link(self):
+		so = make_order(1000)
+		submitted_advance_invoice(so, 20)
+
+		pe = get_payment_entry("Sales Order", so.name, party_amount=100)
+		pe.reference_no = "_Test two orders"
+		pe.reference_date = nowdate()
+		add_reference(pe, "Sales Order", make_order(1000).name, 100)
+		pe.insert()
+
+		self.assertFalse(pe.advance_invoice)
 
 	def test_invoice_with_return_cannot_be_linked(self):
 		so = make_order(1000)
