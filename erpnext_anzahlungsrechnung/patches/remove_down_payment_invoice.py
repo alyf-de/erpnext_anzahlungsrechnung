@@ -1,7 +1,6 @@
 """Remove what the older Down Payment Invoice solution left on a site."""
 
 import frappe
-from frappe import _
 from frappe.custom.doctype.property_setter.property_setter import make_property_setter
 
 from erpnext_anzahlungsrechnung.advance_invoice.print_format import SALES_INVOICE_PRINT_FORMAT_NAME
@@ -39,15 +38,38 @@ OLD_PROPERTY_SETTERS = (
 )
 OLD_SALES_INVOICE_PRINT_FORMAT = "Rechnung (inkl. Anzahlungs- und Schlussrechnung)"
 
+LEGACY_BRANCH = "version-16-legacy"
+OVERRIDE = "remove_down_payment_invoices"
+# Read in a terminal, by whoever runs the migration: plain text, not translated.
+STOP_MESSAGE = """
+ERPNext Anzahlungsrechnung: the migration stopped and changed nothing.
+
+This site holds {total} submitted or cancelled Down Payment Invoices; {on_open_orders} of them
+belong to a Sales Order that is not fully billed. This version of the app bills advances with
+the Advance Invoice. It removes the Down Payment Invoice and does not convert existing ones.
+
+To keep working as before: switch the app to the branch "{branch}" and migrate again.
+
+To move to this version:
+1. Still on the old version, bill every Sales Order that has Down Payment Invoices with its
+   final invoice, so that none is outstanding. Journal Entries for an outstanding one are
+   not reversed any more afterwards.
+2. Keep the PDFs of the Down Payment Invoices.
+3. Run `bench --site [site] set-config remove_down_payment_invoices 1` and migrate again.
+
+The migration then removes the DocTypes Down Payment Invoice, Down Payment Settings, Sales
+Invoice Down Payment and Company Down Payment Account, their print formats and the custom
+fields of the old solution (Invoice Type on Sales Order and Sales Invoice, the Down Payment
+section on Company, the Down Payment links on Journal Entry). Down Payment Invoices can then
+no longer be opened or printed. Their database tables, all Journal Entries, Payment Entries
+and Sales Invoices are kept.
+"""
+
 
 def execute():
-	if has_down_payment_invoices():
-		# Placeholder: what happens on such sites is still being decided.
-		frappe.throw(
-			_(
-				"This site holds submitted or cancelled Down Payment Invoices. They are not migrated automatically yet. Keep this site on the previous version of ERPNext Anzahlungsrechnung until they are."
-			)
-		)
+	total, on_open_orders = count_down_payment_invoices()
+	if total and not frappe.conf.get(OVERRIDE):
+		frappe.throw(STOP_MESSAGE.format(total=total, on_open_orders=on_open_orders, branch=LEGACY_BRANCH))
 
 	for doctype, fieldnames in OLD_CUSTOM_FIELDS.items():
 		for fieldname in fieldnames:
@@ -84,7 +106,19 @@ def execute():
 	frappe.db.delete("Singles", {"doctype": "Down Payment Settings"})
 
 
-def has_down_payment_invoices() -> bool:
-	return frappe.db.table_exists("Down Payment Invoice") and bool(
-		frappe.db.sql("select 1 from `tabDown Payment Invoice` where docstatus in (1, 2) limit 1")
-	)
+def count_down_payment_invoices() -> tuple[int, int]:
+	"""Submitted and cancelled Down Payment Invoices on this site, and how many of the
+	submitted ones belong to a Sales Order that is not fully billed."""
+	if not frappe.db.table_exists("Down Payment Invoice"):
+		return 0, 0
+
+	total = frappe.db.sql("select count(*) from `tabDown Payment Invoice` where docstatus in (1, 2)")[0][0]
+	on_open_orders = frappe.db.sql(
+		"""
+		select count(*)
+		from `tabDown Payment Invoice` dpi
+		join `tabSales Order` so on so.name = dpi.sales_order
+		where dpi.docstatus = 1 and so.docstatus = 1 and so.per_billed < 100
+		"""
+	)[0][0]
+	return total, on_open_orders

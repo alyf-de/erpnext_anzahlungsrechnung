@@ -108,7 +108,7 @@ class TestCleanupPatch(IntegrationTestCase):
 		for name in SALES_INVOICE_DEFAULTS:
 			self.assertTrue(frappe.db.exists("Property Setter", name))
 
-	def test_stops_a_site_holding_down_payment_invoices(self):
+	def test_stops_a_site_holding_down_payment_invoices_until_told_to_go_on(self):
 		from erpnext_anzahlungsrechnung.patches.remove_down_payment_invoice import execute
 
 		make_property_setter(
@@ -120,9 +120,17 @@ class TestCleanupPatch(IntegrationTestCase):
 			held = nullcontext()
 		else:
 			# A site that never had the old solution has no table to insert into.
-			held = patch(f"{CLEANUP_PATCH}.has_down_payment_invoices", return_value=True)
+			held = patch(f"{CLEANUP_PATCH}.count_down_payment_invoices", return_value=(1, 0))
 
-		with held, self.assertRaises(frappe.ValidationError):
+		with held, self.assertRaises(frappe.ValidationError) as stopped:
 			execute()
 
 		self.assertTrue(frappe.db.exists("Property Setter", HIDDEN_SEPARATE_PARTY_ACCOUNT))
+		message = str(stopped.exception)
+		self.assertIn("version-16-legacy", message)
+		self.assertIn("set-config remove_down_payment_invoices 1", message)
+
+		with held, patch.dict(frappe.conf, {"remove_down_payment_invoices": 1}):
+			execute()
+
+		self.assertFalse(frappe.db.exists("Property Setter", HIDDEN_SEPARATE_PARTY_ACCOUNT))

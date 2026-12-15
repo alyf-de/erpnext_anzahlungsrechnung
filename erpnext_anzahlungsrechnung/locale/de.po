@@ -343,10 +343,6 @@ msgstr "Die Zahlung muss sich auf Auftrag {0} der Anzahlungsrechnung {1} beziehe
 msgid "The receivable account of customer {0} is in {1}, the Advance Invoice in {2}. Advance Invoices need both in the same currency."
 msgstr "Das Forderungskonto von Kunde {0} ist in {1}, die Anzahlungsrechnung in {2}. Anzahlungsrechnungen brauchen beides in derselben Währung."
 
-#: erpnext_anzahlungsrechnung/patches/remove_down_payment_invoice.py:41
-msgid "This site holds submitted or cancelled Down Payment Invoices. They are not migrated automatically yet. Keep this site on the previous version of ERPNext Anzahlungsrechnung until they are."
-msgstr "Diese Site enthält gebuchte oder stornierte Down Payment Invoices. Diese werden noch nicht automatisch migriert. Belassen Sie die Site bis dahin auf der vorherigen Version von ERPNext Anzahlungsrechnung."
-
 #: erpnext_anzahlungsrechnung/advance_invoice/sales_invoice.py:140
 msgid "Unpaid Advance Invoice"
 msgstr "Unbezahlte Anzahlungsrechnung"
