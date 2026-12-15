@@ -46,7 +46,8 @@ ERPNext Anzahlungsrechnung: the migration stopped and changed nothing.
 
 This site holds {total} submitted or cancelled Down Payment Invoices; {on_open_orders} of them
 belong to a Sales Order that is not fully billed. This version of the app bills advances with
-the Advance Invoice. It removes the Down Payment Invoice and does not convert existing ones.
+the Advance Invoice (a new DocType). It removes the Down Payment Invoice and does not convert
+existing ones.
 
 To keep working as before: switch the app to the branch "{branch}" and migrate again.
 
