@@ -6,6 +6,7 @@ Sales Invoice bills the full order and deducts only paid advances.
 """
 
 import json
+import re
 from unittest.mock import patch
 
 import frappe
@@ -13,8 +14,9 @@ from erpnext.selling.doctype.sales_order.sales_order import make_sales_invoice
 from frappe.model.mapper import make_mapped_doc, map_docs
 from frappe.model.naming import NamingSeries
 from frappe.tests import IntegrationTestCase
-from frappe.utils import add_days, flt, formatdate, getdate, nowdate
+from frappe.utils import add_days, flt, fmt_money, formatdate, getdate, nowdate
 
+from erpnext_anzahlungsrechnung.advance_invoice.custom_fields import make_custom_fields
 from erpnext_anzahlungsrechnung.advance_invoice.payment_entry import get_oldest_open_advance_invoice
 from erpnext_anzahlungsrechnung.advance_invoice.sales_invoice import get_unpaid_advance_invoices
 from erpnext_anzahlungsrechnung.erpnext_anzahlungsrechnung.doctype.advance_invoice.advance_invoice import (
@@ -22,6 +24,7 @@ from erpnext_anzahlungsrechnung.erpnext_anzahlungsrechnung.doctype.advance_invoi
 	make_advance_invoice,
 	make_advance_return,
 	make_payment_entry,
+	set_closed,
 	update_overdue_advance_invoices,
 )
 
@@ -168,7 +171,7 @@ class TestAdvanceInvoiceCreation(IntegrationTestCase):
 
 		self.assertEqual(flt(ai.net_total), 500)
 		self.assertAlmostEqual(flt(ai.grand_total), flt(so.grand_total) / 2, places=2)
-		self.assertEqual(ai.status, "Open")
+		self.assertEqual(ai.status, "Unpaid")
 		self.assertFalse(frappe.db.exists("GL Entry", {"voucher_no": ai.name}))
 		self.assertEqual(flt(so.per_billed), 0)
 
@@ -211,10 +214,10 @@ class TestAdvanceInvoiceCreation(IntegrationTestCase):
 
 	def test_percentage_line_takes_name_description_and_uom_from_settings(self):
 		settings = frappe.get_single("Advance Invoice Settings")
-		original = {field: settings.get(field) for field in ("position_name", "position_description", "uom")}
+		original = {field: settings.get(field) for field in ("item_name", "item_description", "uom")}
 		self.addCleanup(frappe.db.set_single_value, "Advance Invoice Settings", original)
-		settings.position_name = "Abschlag"
-		settings.position_description = "{percentage} % of {sales_order} from {order_date}, PO {po_no}"
+		settings.item_name = "Abschlag"
+		settings.item_description = "{percentage} % of {sales_order} from {order_date}, PO {po_no}"
 		settings.uom = "Unit"
 		settings.save()
 		so = make_order()
@@ -228,15 +231,15 @@ class TestAdvanceInvoiceCreation(IntegrationTestCase):
 		)
 		self.assertEqual(line.uom, "Unit")
 
-	def test_position_text_from_settings_is_translated_into_the_language_of_the_order(self):
+	def test_item_text_from_settings_is_translated_into_the_language_of_the_order(self):
 		settings = frappe.get_single("Advance Invoice Settings")
 		self.addCleanup(
 			frappe.db.set_single_value,
 			"Advance Invoice Settings",
-			"position_description",
-			settings.position_description,
+			"item_description",
+			settings.item_description,
 		)
-		settings.position_description = "{percentage} % of {sales_order}"
+		settings.item_description = "{percentage} % of {sales_order}"
 		settings.save()
 		translation = frappe.get_doc(
 			{
@@ -257,11 +260,11 @@ class TestAdvanceInvoiceCreation(IntegrationTestCase):
 
 	def test_settings_accept_only_the_plain_placeholders(self):
 		settings = frappe.get_single("Advance Invoice Settings")
-		settings.position_description = "{percentage} % {sales_order} {order_date} {po_no}"
+		settings.item_description = "{percentage} % {sales_order} {order_date} {po_no}"
 		settings.validate()
 
 		for text in ("{customer}", "{percentage", "{percentage.upper}", "{percentage:{po_no}}", "{po_no!r}"):
-			settings.position_description = text
+			settings.item_description = text
 			with self.subTest(text=text):
 				self.assertRaisesRegex(frappe.ValidationError, "placeholders", settings.validate)
 
@@ -314,6 +317,15 @@ class TestAdvanceInvoiceCreation(IntegrationTestCase):
 		ai = make_advance_invoice(so.name, args={"mode": "items"})
 		with self.assertRaises(frappe.ValidationError):
 			ai.insert()
+
+	def test_currency_must_match_the_order(self):
+		# The limit compares net totals of order and invoices.
+		so = make_order(1000, currency="USD", conversion_rate=0.9)
+		ai = make_advance_invoice(so.name, args={"mode": "percentage", "percentage": 50})
+		ai.currency = "EUR"
+		ai.conversion_rate = 1
+
+		self.assertRaisesRegex(frappe.ValidationError, "Currency must match", ai.insert)
 
 	def test_percentage_scales_actual_charges(self):
 		freight = {
@@ -392,7 +404,7 @@ class TestAdvanceInvoiceCreation(IntegrationTestCase):
 
 	def test_draft_status_and_unique_number(self):
 		so = make_order(1000)
-		first = make_advance_invoice(so.name, args={"mode": "items"})
+		first = make_advance_invoice(so.name, args={"mode": "percentage", "percentage": 50})
 		first.insert()
 		self.assertEqual(first.status, "Draft")
 		first.submit()
@@ -400,7 +412,7 @@ class TestAdvanceInvoiceCreation(IntegrationTestCase):
 		# A series reset must not issue the same number twice.
 		series = NamingSeries(first.naming_series)
 		series.update_counter(series.get_current_value() - 1)
-		second = make_advance_invoice(so.name, args={"mode": "items"})
+		second = make_advance_invoice(so.name, args={"mode": "percentage", "percentage": 50})
 		second.insert()
 		with self.assertRaises(frappe.UniqueValidationError):
 			second.submit()
@@ -416,7 +428,17 @@ class TestAdvanceInvoiceCreation(IntegrationTestCase):
 		amended.submit()
 
 		self.assertNotEqual(amended.title, ai.title)
-		self.assertEqual(amended.status, "Open")
+		self.assertEqual(amended.status, "Unpaid")
+
+	def test_advances_cannot_exceed_the_order(self):
+		so = make_order(1000)
+		submitted_advance_invoice(so, 60)
+
+		too_much = make_advance_invoice(so.name, args={"mode": "percentage", "percentage": 50})
+		with self.assertRaisesRegex(frappe.ValidationError, re.escape(fmt_money(400, currency="EUR"))):
+			too_much.insert()
+
+		self.assertEqual(flt(submitted_advance_invoice(so, 40).net_total), 400)
 
 	def test_percentage_out_of_range_is_rejected(self):
 		so = make_order()
@@ -510,7 +532,11 @@ class TestAdvanceInvoiceDueDate(IntegrationTestCase):
 		)
 		frappe.db.set_single_value("Advance Invoice Settings", "default_percentage", 30)
 
-		self.assertEqual(get_dialog_data(make_order(1000).name)["percentage"], 30)
+		so = make_order(1000)
+		self.assertEqual(get_dialog_data(so.name)["percentage"], 30)
+		# After the first advance, the default would be a guess.
+		submitted_advance_invoice(so, 30)
+		self.assertIsNone(get_dialog_data(so.name)["percentage"])
 
 		# A payment schedule with advance rows wins over the default.
 		planned = make_order(1000, schedule=[(50, add_days(nowdate(), 7)), (50, add_days(nowdate(), 30))])
@@ -686,6 +712,23 @@ class TestAdvanceInvoicePayment(IntegrationTestCase):
 		with self.assertRaises(frappe.ValidationError):
 			pe.insert()
 
+	def test_link_can_be_cleared_on_a_saved_payment(self):
+		pe = make_payment_entry(submitted_advance_invoice(make_order(1000)).name)
+		pe.reference_date = nowdate()
+		pe.insert()
+
+		pe.advance_invoice = None
+		pe.save()
+
+		self.assertFalse(pe.advance_invoice)
+
+	def test_link_offers_only_submitted_invoices_of_the_customer(self):
+		link_filters = json.loads(frappe.get_meta("Payment Entry").get_field("advance_invoice").link_filters)
+
+		self.assertIn(["Advance Invoice", "customer", "=", "eval:doc.party"], link_filters)
+		self.assertIn(["Advance Invoice", "docstatus", "=", 1], link_filters)
+		self.assertIn(["Advance Invoice", "is_return", "=", 0], link_filters)
+
 	def test_paid_invoice_cannot_be_cancelled(self):
 		ai = submitted_advance_invoice(make_order(1000))
 		pay(ai, 100)
@@ -707,15 +750,20 @@ class TestAdvanceInvoicePayment(IntegrationTestCase):
 		self.assertEqual(frappe.db.get_value("Advance Invoice", paid.name, "status"), "Paid")
 
 
+def advance_invoiced(so) -> float:
+	return flt(frappe.db.get_value("Sales Order", so.name, "advance_invoiced"))
+
+
 class TestAdvanceInvoiceReturn(IntegrationTestCase):
-	def test_cancellation_invoice_only_for_unpaid(self):
+	def test_cancellation_invoice_frees_its_amount_on_the_order(self):
 		so = make_order(1000)
 		paid = submitted_advance_invoice(so)
 		pay(paid, 50)
-		with self.assertRaises(frappe.ValidationError):
-			make_advance_return(paid.name).insert()
-
 		unpaid = submitted_advance_invoice(so, 20)
+		self.assertAlmostEqual(
+			advance_invoiced(so), flt(paid.grand_total) + flt(unpaid.grand_total), places=2
+		)
+
 		storno = make_advance_return(unpaid.name)
 		storno.insert()
 		storno.submit()
@@ -725,17 +773,90 @@ class TestAdvanceInvoiceReturn(IntegrationTestCase):
 		self.assertAlmostEqual(flt(storno.grand_total), -flt(unpaid.grand_total), places=2)
 		self.assertEqual(unpaid.status, "Return Issued")
 		self.assertEqual(flt(unpaid.outstanding_amount), 0)
-		with self.assertRaises(frappe.ValidationError):
+		self.assertAlmostEqual(advance_invoiced(so), flt(paid.grand_total), places=2)
+		# The message names the invoice numbers, not the hash names.
+		with self.assertRaisesRegex(frappe.ValidationError, f"{unpaid.title}: {storno.title}"):
 			make_advance_return(unpaid.name).insert()
 
 		storno.cancel()
 		unpaid.reload()
-		self.assertEqual(unpaid.status, "Open")
+		self.assertEqual(unpaid.status, "Unpaid")
 		self.assertEqual(flt(unpaid.outstanding_amount), flt(unpaid.grand_total))
+		self.assertAlmostEqual(
+			advance_invoiced(so), flt(paid.grand_total) + flt(unpaid.grand_total), places=2
+		)
 
 		info = get_dialog_data(so.name)
 		self.assertAlmostEqual(info["invoiced"], flt(paid.grand_total) + flt(unpaid.grand_total), places=2)
 		self.assertAlmostEqual(info["received"], 50, places=2)
+
+	def test_cancelling_a_return_cannot_exceed_the_order(self):
+		so = make_order(1000)
+		first = submitted_advance_invoice(so, 50)
+		storno = make_advance_return(first.name).insert()
+		storno.submit()
+		submitted_advance_invoice(so, 100)
+
+		# Cancelling the return would count the first invoice again: 150 %.
+		self.assertRaisesRegex(frappe.ValidationError, "cannot exceed", storno.cancel)
+
+	def test_cancelled_invoice_leaves_the_amount_billed_in_advance(self):
+		so = make_order(1000)
+		ai = submitted_advance_invoice(so, 20)
+		self.assertAlmostEqual(advance_invoiced(so), flt(ai.grand_total), places=2)
+
+		ai.cancel()
+
+		self.assertEqual(advance_invoiced(so), 0)
+
+
+class TestAdvanceInvoiceClose(IntegrationTestCase):
+	def test_closed_invoice_is_not_offered_until_reopened(self):
+		so = make_order(1000)
+		ai = submitted_advance_invoice(so, 20)
+
+		set_closed(ai.name, 1)
+		ai.reload()
+		self.assertEqual(ai.status, "Closed")
+		self.assertIsNone(get_oldest_open_advance_invoice([so.name], CUSTOMER))
+
+		set_closed(ai.name, 0)
+		ai.reload()
+		self.assertEqual(ai.status, "Unpaid")
+		self.assertEqual(get_oldest_open_advance_invoice([so.name], CUSTOMER), ai.name)
+
+	def test_closed_invoice_paid_in_full_is_paid(self):
+		ai = submitted_advance_invoice(make_order(1000), 20)
+		set_closed(ai.name, 1)
+
+		pay(ai)
+
+		self.assertEqual(ai.status, "Paid")
+
+	def test_closing_needs_write_permission(self):
+		ai = submitted_advance_invoice(make_order(1000), 20)
+
+		with self.set_user("Guest"), self.assertRaises(frappe.PermissionError):
+			set_closed(ai.name, 1)
+
+
+class TestSalesOrderListColumn(IntegrationTestCase):
+	def test_column_follows_the_setting(self):
+		def show_column(value):
+			settings = frappe.get_single("Advance Invoice Settings")
+			settings.show_advance_in_sales_order_list = value
+			settings.save()
+
+		original = frappe.db.get_single_value("Advance Invoice Settings", "show_advance_in_sales_order_list")
+		self.addCleanup(show_column, original)
+
+		for value in (1, 0):
+			show_column(value)
+			self.assertEqual(frappe.get_meta("Sales Order").get_field("advance_invoiced").in_list_view, value)
+
+		show_column(1)
+		make_custom_fields()  # as on migrate
+		self.assertEqual(frappe.get_meta("Sales Order").get_field("advance_invoiced").in_list_view, 1)
 
 
 class TestFinalInvoice(IntegrationTestCase):
@@ -807,3 +928,63 @@ class TestFinalInvoice(IntegrationTestCase):
 		ai.update_outstanding_amount()
 		self.assertEqual(ai.status, "Paid")
 		self.assertEqual(flt(ai.outstanding_amount), 0)
+
+	def test_unpaid_advance_invoices_are_closed_while_the_order_is_fully_billed(self):
+		so = make_order(1000)
+		paid = submitted_advance_invoice(so, 30)
+		pay(paid)
+		partly_paid = submitted_advance_invoice(so, 30)
+		pay(partly_paid, 100)
+		unpaid = submitted_advance_invoice(so, 30)
+		invoices = (paid, partly_paid, unpaid)
+
+		def statuses():
+			return [frappe.db.get_value("Advance Invoice", ai.name, "status") for ai in invoices]
+
+		si = make_sales_invoice(so.name)
+		si.set_advances()
+		si.insert()
+		si.submit()
+
+		self.assertEqual(statuses(), ["Paid", "Closed", "Closed"])
+		self.assertFalse(get_unpaid_advance_invoices(si))
+
+		# This app's older solution forbids cancelling any Sales Invoice.
+		with patch("erpnext_anzahlungsrechnung.scripts.sales_invoice.before_cancel"):
+			si.cancel()
+
+		self.assertEqual(statuses(), ["Paid", "Partly Paid", "Unpaid"])
+
+	def test_invoice_deducted_on_a_final_invoice_gets_no_cancellation(self):
+		so = make_order(1000)
+		ai = submitted_advance_invoice(so, 50)
+		pay(ai)
+		si = make_sales_invoice(so.name)
+		si.set_advances()
+		si.insert()
+		si.submit()
+
+		# The final invoice names this Advance Invoice and its VAT.
+		with self.assertRaisesRegex(frappe.ValidationError, si.name):
+			make_advance_return(ai.name).insert()
+
+	def test_paid_invoice_with_cancellation_is_deducted_as_plain_payment(self):
+		so = make_order(1000)
+		ai = submitted_advance_invoice(so, 50)
+		pe = pay(ai, 100)
+
+		make_advance_return(ai.name).insert().submit()
+		ai.reload()
+
+		self.assertEqual(ai.status, "Return Issued")
+		self.assertEqual(flt(ai.outstanding_amount), 0)
+		self.assertEqual(advance_invoiced(so), 0)
+		self.assertEqual(frappe.db.get_value("Payment Entry", pe.name, "advance_invoice"), ai.name)
+
+		si = make_sales_invoice(so.name)
+		si.set_advances()
+		si.insert()
+
+		self.assertEqual(
+			[(row.reference_name, row.advance_invoice) for row in si.advances], [(pe.name, None)]
+		)

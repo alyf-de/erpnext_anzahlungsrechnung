@@ -34,7 +34,7 @@ erpnext_anzahlungsrechnung.advance_invoice.show_dialog = async function (frm) {
 			{
 				fieldname: "mode",
 				fieldtype: "Select",
-				label: __("Mode"),
+				label: __("Bill"),
 				options: [
 					{ label: __("Percentage of Sales Order"), value: "percentage" },
 					{ label: __("All Items"), value: "items" },

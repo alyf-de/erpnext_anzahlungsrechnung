@@ -68,24 +68,55 @@ erpnext_anzahlungsrechnung.advance_invoice.AdvanceInvoiceController = class Adva
 			);
 		}
 
-		if (
-			doc.docstatus === 1 &&
-			!doc.is_return &&
-			doc.status !== "Return Issued" &&
-			flt(doc.outstanding_amount) === flt(doc.grand_total)
-		) {
+		if (doc.docstatus === 1 && !doc.is_return && doc.status !== "Return Issued") {
 			this.frm.add_custom_button(
 				__("Cancellation Invoice"),
-				() =>
-					frappe.model.open_mapped_doc({
-						method: `${method}.make_advance_return`,
-						frm: this.frm,
-					}),
+				() => this.make_cancellation_invoice(),
 				__("Create")
 			);
 		}
 
+		// Manual close for an invoice that will not be paid. While the order is fully
+		// billed and the flag is not set, the status follows the order: no button.
+		if (doc.docstatus === 1 && !doc.is_return) {
+			if (doc.is_closed && doc.status === "Closed") {
+				this.frm.add_custom_button(__("Re-open"), () => this.set_closed(0));
+			} else if (["Unpaid", "Partly Paid", "Overdue"].includes(doc.status)) {
+				this.frm.add_custom_button(__("Close"), () => this.set_closed(1));
+			}
+		}
+
 		this.add_get_items_button();
+	}
+
+	make_cancellation_invoice() {
+		const doc = this.frm.doc;
+		const make = () =>
+			frappe.model.open_mapped_doc({
+				method: `${erpnext_anzahlungsrechnung.advance_invoice.METHOD}.make_advance_return`,
+				frm: this.frm,
+			});
+		const paid = flt(doc.grand_total) - flt(doc.outstanding_amount);
+		if (paid > 0) {
+			frappe.confirm(
+				__(
+					"{0} was paid on this Advance Invoice. The Cancellation Invoice does not refund it: the payment stays an advance on Sales Order {1}, to be refunded or deducted on the final invoice. Create the Cancellation Invoice?",
+					[format_currency(paid, doc.currency), doc.sales_order]
+				),
+				make
+			);
+		} else {
+			make();
+		}
+	}
+
+	set_closed(closed) {
+		frappe
+			.call(`${erpnext_anzahlungsrechnung.advance_invoice.METHOD}.set_closed`, {
+				name: this.frm.doc.name,
+				closed: closed,
+			})
+			.then(() => this.frm.reload_doc());
 	}
 
 	customer() {

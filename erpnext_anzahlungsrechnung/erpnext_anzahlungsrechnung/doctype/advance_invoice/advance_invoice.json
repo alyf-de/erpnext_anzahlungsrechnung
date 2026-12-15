@@ -24,6 +24,7 @@
   "posting_date",
   "due_date",
   "status",
+  "is_closed",
   "amended_from",
   "is_return",
   "return_against",
@@ -212,7 +213,7 @@
    "in_standard_filter": 1,
    "label": "Status",
    "no_copy": 1,
-   "options": "Draft\nOpen\nPaid\nPartly Paid\nOverdue\nCancelled\nReturn\nReturn Issued",
+   "options": "Draft\nUnpaid\nPaid\nPartly Paid\nOverdue\nClosed\nCancelled\nReturn\nReturn Issued",
    "read_only": 1
   },
   {
@@ -700,6 +701,15 @@
    "label": "Ignore Pricing Rule",
    "print_hide": 1,
    "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "is_closed",
+   "fieldtype": "Check",
+   "hidden": 1,
+   "label": "Closed",
+   "no_copy": 1,
+   "read_only": 1
   }
  ],
  "grid_page_length": 50,
@@ -713,7 +723,7 @@
    "link_fieldname": "advance_invoice"
   }
  ],
- "modified": "2026-12-15 01:22:06.212484",
+ "modified": "2026-12-15 16:58:09.501057",
  "modified_by": "Administrator",
  "module": "ERPNext Anzahlungsrechnung",
  "name": "Advance Invoice",

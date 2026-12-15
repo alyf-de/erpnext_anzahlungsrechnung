@@ -80,10 +80,6 @@ msgstr ""
 msgid "An Advance Invoice needs exactly one row in its Payment Schedule."
 msgstr ""
 
-#: erpnext_anzahlungsrechnung/advance_invoice/sales_invoice.py:80
-msgid "An Advance Invoice that will not be paid any more should get a Cancellation Invoice."
-msgstr ""
-
 #: erpnext_anzahlungsrechnung/public/js/sales_order.js:155
 msgid "Bill This Share of Total Order (%)"
 msgstr ""
@@ -105,11 +101,6 @@ msgstr ""
 
 #: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.js:78
 msgid "Cancellation Invoice"
-msgstr ""
-
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:157
-#, python-brace-format
-msgid "Cannot create a Cancellation: {0} already has payments."
 msgstr ""
 
 #: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:613
@@ -435,23 +426,6 @@ msgstr ""
 msgid "Percentage of the Sales Order net total to bill in advance."
 msgstr ""
 
-#. Label of the position_description (Code) field in DocType 'Advance Invoice
-#. Settings'
-#. Label of the position_description (Text Editor) field in DocType 'Down
-#. Payment Invoice'
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:33
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/down_payment_invoice/down_payment_invoice.json:194
-msgid "Position Description"
-msgstr ""
-
-#. Label of the position_name (Data) field in DocType 'Advance Invoice
-#. Settings'
-#. Label of the position_name (Data) field in DocType 'Down Payment Invoice'
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:27
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/down_payment_invoice/down_payment_invoice.json:188
-msgid "Position Name"
-msgstr ""
-
 #. Label of the received_down_payment_account (Link) field in DocType 'Company
 #. Down Payment Account'
 #: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/company_down_payment_account/company_down_payment_account.json:28
@@ -702,8 +676,59 @@ msgstr ""
 msgid "Default Percentage"
 msgstr ""
 
-msgid "Prefills the dialog for a <b>Sales Order</b> whose payment schedule has a single row. Otherwise the payment schedule sets the percentage."
+msgid "{0}: only the placeholders {1} are possible."
 msgstr ""
 
-msgid "{0}: only the placeholders {1} are possible."
+#. Description of the 'Show Advance Invoiced in Sales Order List' (Check) field
+#. in DocType 'Advance Invoice Settings'
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:84
+msgid "Adds a column to the <b>Sales Order</b> list with a bar showing the share of the order total that was billed in advance."
+msgstr ""
+
+#: erpnext_anzahlungsrechnung/public/js/sales_order_list.js:17
+msgid "Advance Invoiced"
+msgstr ""
+
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:304
+#, python-brace-format
+msgid "Advance Invoices cannot exceed the net total of Sales Order {0}. Already invoiced in advance: {1}, left: {2}."
+msgstr ""
+
+#: erpnext_anzahlungsrechnung/public/js/advance_invoice_dialog.js:37
+msgid "Bill"
+msgstr ""
+
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:173
+#, python-brace-format
+msgid "Cannot create a Cancellation Invoice: {0} is deducted on Sales Invoice {1}."
+msgstr ""
+
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:288
+#, python-brace-format
+msgid "Currency must match Sales Order {0}"
+msgstr ""
+
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:500
+msgid "Only a submitted Advance Invoice that is not a Cancellation can be closed."
+msgstr ""
+
+#. Description of the 'Default Percentage' (Percent) field in DocType 'Advance
+#. Invoice Settings'
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:60
+msgid "Prefills the dialog for the first <b>Advance Invoice</b> of a <b>Sales Order</b>. Not used when the payment terms of the order split the amount: then each row of the payment schedule sets the percentage."
+msgstr ""
+
+#. Label of the show_advance_in_sales_order_list (Check) field in DocType
+#. 'Advance Invoice Settings'
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:87
+msgid "Show Advance Invoiced in Sales Order List"
+msgstr ""
+
+#: erpnext_anzahlungsrechnung/advance_invoice/sales_invoice.py:159
+msgid "Unpaid Advance Invoices are closed once the Sales Order is fully billed. One without any payment can get a Cancellation Invoice instead."
+msgstr ""
+
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.js:114
+#, python-brace-format
+msgid "{0} was paid on this Advance Invoice. The Cancellation Invoice does not refund it: the payment stays an advance on Sales Order {1}, to be refunded or deducted on the final invoice. Create the Cancellation Invoice?"
 msgstr ""

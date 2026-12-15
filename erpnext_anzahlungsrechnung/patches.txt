@@ -11,4 +11,4 @@ erpnext_anzahlungsrechnung.patches.create_sales_invoice_print_format # 2026-06-1
 erpnext_anzahlungsrechnung.patches.remove_custom_fields # 2026-04-30
 execute:frappe.db.set_single_value("Down Payment Settings", "credit_days", 8)
 erpnext_anzahlungsrechnung.patches.remove_sales_order_down_payment_invoice_doctype_links # 2026-05-12
-execute:from erpnext_anzahlungsrechnung.advance_invoice.custom_fields import make_custom_fields; make_custom_fields() # 2026-12-14 #2
+execute:from erpnext_anzahlungsrechnung.advance_invoice.custom_fields import make_custom_fields; make_custom_fields() # 2026-12-15

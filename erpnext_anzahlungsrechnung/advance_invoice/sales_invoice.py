@@ -12,6 +12,7 @@ from frappe.utils import fmt_money
 
 from erpnext_anzahlungsrechnung.erpnext_anzahlungsrechnung.doctype.advance_invoice.advance_invoice import (
 	OPEN_STATUSES,
+	get_invoiced_advances,
 )
 
 
@@ -20,19 +21,37 @@ def validate(doc, method=None):
 	warn_about_unpaid_advance_invoices(doc)
 
 
-def set_advance_invoice_on_advances(doc):
+def update_advance_invoice_status(doc, method=None):
+	"""Unpaid Advance Invoices are "Closed" while their order is fully billed.
+	ERPNext has updated ``per_billed`` of the order before doc_events run."""
+	for sales_order in {row.sales_order for row in doc.items if row.sales_order}:
+		for advance in get_invoiced_advances(sales_order):
+			frappe.get_doc("Advance Invoice", advance.name).set_status(update=True)
+
+
+def get_advance_invoice_by_payment(doc) -> dict:
+	"""Payment Entry of an ``advances`` row → the Advance Invoice it pays. A
+	payment whose Advance Invoice got a Cancellation Invoice counts as a plain
+	payment and is left out."""
 	payment_entries = [row.reference_name for row in doc.advances if row.reference_type == "Payment Entry"]
 	if not payment_entries:
-		return
+		return {}
 
-	advance_invoice_by_payment = dict(
-		frappe.get_all(
-			"Payment Entry",
-			filters={"name": ("in", payment_entries)},
-			fields=["name", "advance_invoice"],
-			as_list=True,
-		)
+	payment_entry = frappe.qb.DocType("Payment Entry")
+	advance_invoice = frappe.qb.DocType("Advance Invoice")
+	return dict(
+		frappe.qb.from_(payment_entry)
+		.join(advance_invoice)
+		.on(advance_invoice.name == payment_entry.advance_invoice)
+		.select(payment_entry.name, advance_invoice.name)
+		.where(payment_entry.name.isin(payment_entries))
+		.where(advance_invoice.status != "Return Issued")
+		.run()
 	)
+
+
+def set_advance_invoice_on_advances(doc):
+	advance_invoice_by_payment = get_advance_invoice_by_payment(doc)
 	for row in doc.advances:
 		if row.reference_type == "Payment Entry":
 			row.advance_invoice = advance_invoice_by_payment.get(row.reference_name)
@@ -77,7 +96,9 @@ def warn_about_unpaid_advance_invoices(doc):
 		+ "<ul><li>"
 		+ "</li><li>".join(lines)
 		+ "</li></ul>"
-		+ _("An Advance Invoice that will not be paid any more should get a Cancellation Invoice."),
+		+ _(
+			"Unpaid Advance Invoices are closed once the Sales Order is fully billed. One without any payment can get a Cancellation Invoice instead."
+		),
 		title=_("Unpaid Advance Invoice"),
 		indicator="orange",
 	)

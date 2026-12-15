@@ -18,7 +18,8 @@ def validate(doc, method=None):
 		return
 
 	sales_orders = [ref.reference_name for ref in doc.references if ref.reference_doctype == "Sales Order"]
-	if not doc.advance_invoice:
+	# Only on a new payment: a user who cleared the link on a saved one means it.
+	if not doc.advance_invoice and doc.is_new():
 		doc.advance_invoice = get_oldest_open_advance_invoice(sales_orders, doc.party)
 	if doc.advance_invoice:
 		validate_advance_invoice(doc.advance_invoice, sales_orders, doc.party)

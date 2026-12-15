@@ -56,7 +56,7 @@ doctype_js = {
 	],
 	"Advance Invoice": "public/js/advance_invoice_dialog.js",
 }
-# doctype_list_js = {"doctype" : "public/js/doctype_list.js"}
+doctype_list_js = {"Sales Order": "public/js/sales_order_list.js"}
 # doctype_tree_js = {"doctype" : "public/js/doctype_tree.js"}
 # doctype_calendar_js = {"doctype" : "public/js/doctype_calendar.js"}
 
@@ -168,8 +168,12 @@ doc_events = {
 			"erpnext_anzahlungsrechnung.scripts.sales_invoice.validate",
 			"erpnext_anzahlungsrechnung.advance_invoice.sales_invoice.validate",
 		],
-		"on_submit": "erpnext_anzahlungsrechnung.scripts.sales_invoice.on_submit",
+		"on_submit": [
+			"erpnext_anzahlungsrechnung.scripts.sales_invoice.on_submit",
+			"erpnext_anzahlungsrechnung.advance_invoice.sales_invoice.update_advance_invoice_status",
+		],
 		"before_cancel": "erpnext_anzahlungsrechnung.scripts.sales_invoice.before_cancel",
+		"on_cancel": "erpnext_anzahlungsrechnung.advance_invoice.sales_invoice.update_advance_invoice_status",
 	},
 	"Sales Order": {
 		"before_validate": "erpnext_anzahlungsrechnung.scripts.sales_order.before_validate",

@@ -17,9 +17,12 @@ from frappe import _
 from frappe.model.mapper import get_mapped_doc
 from frappe.model.naming import make_autoname
 from frappe.query_builder.functions import Sum
-from frappe.utils import add_days, flt, formatdate, getdate, today
+from frappe.utils import add_days, flt, fmt_money, formatdate, getdate, today
 
-OPEN_STATUSES = ("Open", "Partly Paid", "Overdue")
+OPEN_STATUSES = ("Unpaid", "Partly Paid", "Overdue")
+# ponytail: percentage lines are rounded per tax rate, so their sum can miss the
+# order's net total by a few cents. Fixed in document currency.
+ROUNDING_TOLERANCE = 0.05
 
 
 class AdvanceInvoice(SellingController):
@@ -70,6 +73,7 @@ class AdvanceInvoice(SellingController):
 		grand_total: DF.Currency
 		ignore_pricing_rule: DF.Check
 		in_words: DF.Data | None
+		is_closed: DF.Check
 		is_return: DF.Check
 		items: DF.Table[AdvanceInvoiceItem]
 		language: DF.Data | None
@@ -95,7 +99,15 @@ class AdvanceInvoice(SellingController):
 		shipping_address_name: DF.Link | None
 		shipping_rule: DF.Link | None
 		status: DF.Literal[
-			"Draft", "Open", "Paid", "Partly Paid", "Overdue", "Cancelled", "Return", "Return Issued"
+			"Draft",
+			"Unpaid",
+			"Paid",
+			"Partly Paid",
+			"Overdue",
+			"Closed",
+			"Cancelled",
+			"Return",
+			"Return Issued",
 		]
 		tax_category: DF.Link | None
 		tax_id: DF.Data | None
@@ -116,10 +128,11 @@ class AdvanceInvoice(SellingController):
 		# Not in before_insert: the hash name is not set there yet.
 		self.title = self.title or self.name
 		self.set_missing_values(for_validate=True)
-		self.validate_with_sales_order()
 		self.validate_receivable_currency()
 		self.set_customer_address()
 		self.calculate_taxes_and_totals()
+		# After the totals: it compares the net total with the order.
+		self.validate_with_sales_order()
 		self.set_payment_schedule()
 		self.set_due_date()
 		self.calculate_outstanding_amount()
@@ -132,17 +145,15 @@ class AdvanceInvoice(SellingController):
 
 		original = frappe.get_doc("Advance Invoice", self.return_against)
 		if original.docstatus != 1:
-			frappe.throw(_("Return Against {0} must be submitted.").format(self.return_against))
+			frappe.throw(_("Return Against {0} must be submitted.").format(original.title))
 		if original.is_return:
-			frappe.throw(
-				_("Cannot return a return. {0} is itself a Cancellation.").format(self.return_against)
-			)
+			frappe.throw(_("Cannot return a return. {0} is itself a Cancellation.").format(original.title))
 
 		for fieldname in ("customer", "company", "sales_order"):
 			if self.get(fieldname) != original.get(fieldname):
 				frappe.throw(
 					_("{0} must match {1} on {2}.").format(
-						_(self.meta.get_label(fieldname)), original.get(fieldname), self.return_against
+						_(self.meta.get_label(fieldname)), original.get(fieldname), original.title
 					)
 				)
 
@@ -152,13 +163,25 @@ class AdvanceInvoice(SellingController):
 					_("Row {0}: quantity must be negative on a Cancellation Invoice.").format(row.idx)
 				)
 
-		# Checked again at submit: a payment may have arrived after the return was drafted.
-		if original.get_paid_amount() > 0:
+		deducted_on = frappe.get_all(
+			"Sales Invoice Advance",
+			filters=[
+				["Sales Invoice Advance", "advance_invoice", "=", original.name],
+				["Sales Invoice Advance", "docstatus", "=", 1],
+				["Sales Invoice Advance", "allocated_amount", ">", 0],
+			],
+			pluck="parent",
+			limit=1,
+		)
+		if deducted_on:
+			# That invoice states this one's number and VAT.
 			frappe.throw(
-				_("Cannot create a Cancellation: {0} already has payments.").format(self.return_against)
+				_("Cannot create a Cancellation Invoice: {0} is deducted on Sales Invoice {1}.").format(
+					original.title, deducted_on[0]
+				)
 			)
 
-		existing_return = frappe.db.exists(
+		existing_return = frappe.db.get_value(
 			"Advance Invoice",
 			{
 				"return_against": self.return_against,
@@ -166,11 +189,12 @@ class AdvanceInvoice(SellingController):
 				"docstatus": 1,
 				"name": ("!=", self.name),
 			},
+			"title",
 		)
 		if existing_return:
 			frappe.throw(
 				_("A Cancellation Invoice already exists against {0}: {1}").format(
-					self.return_against, existing_return
+					original.title, existing_return
 				)
 			)
 
@@ -248,20 +272,50 @@ class AdvanceInvoice(SellingController):
 	def on_submit(self):
 		if self.is_return:
 			frappe.get_doc("Advance Invoice", self.return_against).update_outstanding_amount()
+		update_advance_invoiced(self.sales_order)
 
 	def on_cancel(self):
 		self.set_status(update=True)
 		if self.is_return:
 			frappe.get_doc("Advance Invoice", self.return_against).update_outstanding_amount()
+		update_advance_invoiced(self.sales_order)
+
+	def before_cancel(self):
+		if self.is_return:
+			# Cancelling a return counts the original again.
+			frappe.get_doc("Advance Invoice", self.return_against).validate_order_limit()
 
 	def validate_with_sales_order(self):
 		sales_order = frappe.db.get_value(
-			"Sales Order", self.sales_order, ["company", "customer"], as_dict=True
+			"Sales Order", self.sales_order, ["company", "customer", "currency"], as_dict=True
 		)
 		if sales_order.company != self.company:
 			frappe.throw(_("Company must match Sales Order {0}").format(self.sales_order))
 		if sales_order.customer != self.customer:
 			frappe.throw(_("Customer must match Sales Order {0}").format(self.sales_order))
+		if sales_order.currency != self.currency:
+			frappe.throw(_("Currency must match Sales Order {0}").format(self.sales_order))
+		if not self.is_return:
+			self.validate_order_limit()
+
+	def validate_order_limit(self):
+		"""The Advance Invoices of an order may not add up to more than its net total."""
+		invoiced = sum(
+			flt(advance.net_total)
+			for advance in get_invoiced_advances(self.sales_order)
+			if advance.name != self.name
+		)
+		left = flt(frappe.db.get_value("Sales Order", self.sales_order, "net_total")) - invoiced
+		if flt(self.net_total) > left + ROUNDING_TOLERANCE:
+			frappe.throw(
+				_(
+					"Advance Invoices cannot exceed the net total of Sales Order {0}. Already invoiced in advance: {1}, left: {2}."
+				).format(
+					self.sales_order,
+					fmt_money(invoiced, currency=self.currency),
+					fmt_money(left, currency=self.currency),
+				)
+			)
 
 	def validate_receivable_currency(self):
 		# ponytail: no currency conversion. Payments are booked in the currency of the
@@ -289,19 +343,21 @@ class AdvanceInvoice(SellingController):
 					status = "Return Issued"
 				elif outstanding_amount <= 0:
 					status = "Paid"
+				elif self.is_closed or is_fully_billed(self.sales_order):
+					status = "Closed"
 				elif getdate(self.due_date) < getdate():
 					status = "Overdue"
 				elif outstanding_amount < flt(self.grand_total):
 					status = "Partly Paid"
 				else:
-					status = "Open"
+					status = "Unpaid"
 			else:
 				status = "Draft"
 
-		if update:
-			self.db_set("status", status)
-		else:
+		if not update:
 			self.status = status
+		elif status != self.status:
+			self.db_set("status", status)
 
 	def calculate_outstanding_amount(self):
 		"""Grand total minus what the customer paid, never below zero: an
@@ -355,7 +411,7 @@ def update_overdue_advance_invoices():
 	"""Daily: re-evaluate the status of open invoices that are past due."""
 	for name in frappe.get_all(
 		"Advance Invoice",
-		filters={"docstatus": 1, "status": ("in", ("Open", "Partly Paid")), "due_date": ("<", today())},
+		filters={"docstatus": 1, "status": ("in", ("Unpaid", "Partly Paid")), "due_date": ("<", today())},
 		pluck="name",
 	):
 		frappe.get_doc("Advance Invoice", name).set_status(update=True)
@@ -373,6 +429,12 @@ def get_invoiced_advances(sales_order: str) -> list:
 		},
 		fields=["name", "net_total", "grand_total", "outstanding_amount"],
 	)
+
+
+def update_advance_invoiced(sales_order: str):
+	"""Store the sum billed in advance on the Sales Order (custom field)."""
+	advance_invoiced = sum(flt(advance.grand_total) for advance in get_invoiced_advances(sales_order))
+	frappe.db.set_value("Sales Order", sales_order, "advance_invoiced", advance_invoiced)
 
 
 def get_next_plan_row(sales_order) -> tuple:
@@ -413,6 +475,9 @@ def get_dialog_data(sales_order: str) -> dict:
 	advances = get_invoiced_advances(sales_order)
 	if len(order.payment_schedule) > 1:
 		_plan_row, percentage = get_next_plan_row(order)
+	elif advances:
+		# The default is meant for the first advance only.
+		percentage = None
 	else:
 		percentage = flt(frappe.db.get_single_value("Advance Invoice Settings", "default_percentage"))
 
@@ -423,6 +488,21 @@ def get_dialog_data(sales_order: str) -> dict:
 		"invoiced": sum(flt(advance.grand_total) for advance in advances),
 		"received": sum(flt(advance.grand_total) - flt(advance.outstanding_amount) for advance in advances),
 	}
+
+
+def is_fully_billed(sales_order: str) -> bool:
+	return flt(frappe.db.get_value("Sales Order", sales_order, "per_billed")) >= 100
+
+
+@frappe.whitelist()
+def set_closed(name: str, closed: int):
+	"""Close an Advance Invoice that will not be paid (any more), or re-open it."""
+	advance_invoice = frappe.get_doc("Advance Invoice", name)
+	advance_invoice.check_permission("write")
+	if advance_invoice.docstatus != 1 or advance_invoice.is_return:
+		frappe.throw(_("Only a submitted Advance Invoice that is not a Cancellation can be closed."))
+	advance_invoice.db_set("is_closed", int(closed))
+	advance_invoice.set_status(update=True)
 
 
 @frappe.whitelist()
@@ -519,13 +599,13 @@ def get_percentage_items(sales_order, percentage: float) -> list[dict]:
 		"order_date": formatdate(sales_order.transaction_date),
 		"po_no": sales_order.po_no or "",
 	}
-	if settings.position_name:
-		item_name = _(settings.position_name, language).format(**placeholders)
+	if settings.item_name:
+		item_name = _(settings.item_name, language).format(**placeholders)
 	else:
 		item_name = _("Advance Payment", language)
 
-	if settings.position_description:
-		description = _(settings.position_description, language).format(**placeholders)
+	if settings.item_description:
+		description = _(settings.item_description, language).format(**placeholders)
 	else:
 		description = _("{0} % advance payment for Sales Order {1}", language).format(
 			placeholders["percentage"], sales_order.name

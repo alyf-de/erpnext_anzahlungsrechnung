@@ -13,13 +13,16 @@ frappe.listview_settings["Advance Invoice"] = {
 	get_indicator: function (doc) {
 		const status_colors = {
 			Draft: "grey",
-			Open: "orange",
+			Unpaid: "orange",
 			"Partly Paid": "yellow",
 			Paid: "green",
 			Overdue: "red",
+			// Like a closed Sales Order
+			Closed: "green",
 			Cancelled: "red",
-			Return: "purple",
-			"Return Issued": "pink",
+			// Like ERPNext's Sales Invoice
+			Return: "gray",
+			"Return Issued": "gray",
 		};
 		// Context "Advance Invoice": "Return" means a Storno here; on a Sales Invoice
 		// it keeps the ERPNext translation.
