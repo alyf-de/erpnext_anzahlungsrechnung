@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ERPNext Anzahlungsrechnung VERSION\n"
 "Report-Msgid-Bugs-To: support@alyf.de\n"
-"POT-Creation-Date: 2026-12-15 14:44+0053\n"
-"PO-Revision-Date: 2026-12-15 14:44+0053\n"
+"POT-Creation-Date: 2026-12-15 16:39+0053\n"
+"PO-Revision-Date: 2026-12-15 16:39+0053\n"
 "Last-Translator: support@alyf.de\n"
 "Language-Team: support@alyf.de\n"
 "MIME-Version: 1.0\n"
@@ -24,6 +24,11 @@ msgstr ""
 #: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:304
 #, python-brace-format
 msgid "A Cancellation Invoice must cancel {0} in full: {1}."
+msgstr ""
+
+#: erpnext_anzahlungsrechnung/advance_invoice/payment_entry.py:99
+#, python-brace-format
+msgid "A payment for Advance Invoice {0} can only reference Sales Order {1}, no other order."
 msgstr ""
 
 #. Description of the 'Show Advance Invoiced in Sales Order List' (Check) field
@@ -53,7 +58,7 @@ msgstr ""
 msgid "Advance Invoice Settings"
 msgstr ""
 
-#: erpnext_anzahlungsrechnung/advance_invoice/payment_entry.py:78
+#: erpnext_anzahlungsrechnung/advance_invoice/payment_entry.py:86
 #, python-brace-format
 msgid "Advance Invoice {0} belongs to customer {1}, not to {2}."
 msgstr ""
@@ -69,7 +74,7 @@ msgstr ""
 msgid "Advance Invoice {0} is in {1}, the bank account in {2}."
 msgstr ""
 
-#: erpnext_anzahlungsrechnung/advance_invoice/payment_entry.py:72
+#: erpnext_anzahlungsrechnung/advance_invoice/payment_entry.py:80
 #, python-brace-format
 msgid "Advance Invoice {0} must be submitted and must not be a Cancellation or have one."
 msgstr ""
@@ -297,6 +302,10 @@ msgstr ""
 msgid "Our Tax ID"
 msgstr ""
 
+#: erpnext_anzahlungsrechnung/advance_invoice/payment_entry.py:120
+msgid "Overpayment"
+msgstr ""
+
 #: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/print_format/advance_invoice/advance_invoice.html:177
 #: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/print_format/sales_invoice_with_advance_payments/sales_invoice_with_advance_payments.html:231
 #, python-brace-format
@@ -389,7 +398,7 @@ msgstr ""
 msgid "The following Advance Invoices are not fully paid. This invoice deducts only payments received:"
 msgstr ""
 
-#: erpnext_anzahlungsrechnung/advance_invoice/payment_entry.py:84
+#: erpnext_anzahlungsrechnung/advance_invoice/payment_entry.py:92
 #, python-brace-format
 msgid "The payment must reference Sales Order {0} of Advance Invoice {1}."
 msgstr ""
@@ -397,6 +406,11 @@ msgstr ""
 #: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:351
 #, python-brace-format
 msgid "The receivable account of customer {0} is in {1}, the Advance Invoice in {2}. Advance Invoices need both in the same currency."
+msgstr ""
+
+#: erpnext_anzahlungsrechnung/advance_invoice/payment_entry.py:118
+#, python-brace-format
+msgid "This payment is {0} more than what is outstanding on Advance Invoice {1}. The final invoice will state the whole payment as received on {1}, with VAT at its rates. If the surplus does not belong to it, record it as a separate Payment Entry."
 msgstr ""
 
 #: erpnext_anzahlungsrechnung/advance_invoice/sales_invoice.py:164
