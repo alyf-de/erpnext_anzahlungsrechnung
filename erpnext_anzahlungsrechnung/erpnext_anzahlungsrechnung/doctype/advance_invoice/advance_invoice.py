@@ -131,7 +131,9 @@ class AdvanceInvoice(SellingController):
 		self.validate_receivable_currency()
 		self.set_customer_address()
 		self.calculate_taxes_and_totals()
-		# After the totals: it compares the net total with the order.
+		# After the totals: both compare them.
+		if self.is_return:
+			self.validate_cancels_in_full()
 		self.validate_with_sales_order()
 		self.set_payment_schedule()
 		self.set_due_date()
@@ -139,7 +141,8 @@ class AdvanceInvoice(SellingController):
 		self.set_status()
 
 	def validate_return(self):
-		"""A return (Storno) must mirror a submitted, fully unpaid Advance Invoice."""
+		"""A return (Storno) must mirror a submitted Advance Invoice that no final
+		invoice has deducted yet. It may be paid: the payment stays an advance."""
 		if not self.return_against:
 			frappe.throw(_("Return Against is required when Is Return is set."))
 
@@ -284,6 +287,18 @@ class AdvanceInvoice(SellingController):
 		if self.is_return:
 			# Cancelling a return counts the original again.
 			frappe.get_doc("Advance Invoice", self.return_against).validate_order_limit()
+
+	def validate_cancels_in_full(self):
+		"""A submitted return clears the whole original, so it must credit all of it."""
+		original = frappe.db.get_value(
+			"Advance Invoice", self.return_against, ["title", "grand_total"], as_dict=True
+		)
+		if flt(self.grand_total + original.grand_total, self.precision("grand_total")) != 0:
+			frappe.throw(
+				_("A Cancellation Invoice must cancel {0} in full: {1}.").format(
+					original.title, fmt_money(-original.grand_total, currency=self.currency)
+				)
+			)
 
 	def validate_with_sales_order(self):
 		sales_order = frappe.db.get_value(
@@ -655,11 +670,12 @@ def get_tax_rates(item_tax_template: str) -> str:
 
 @frappe.whitelist()
 def make_advance_return(source_name: str, target_doc: str | dict | None = None):
-	"""Create a Cancellation Invoice (Storno) for a submitted, fully unpaid
-	Advance Invoice: the same lines with negative quantities.
+	"""Create a Cancellation Invoice (Storno) for a submitted Advance Invoice:
+	the same lines with negative quantities.
 
 	Adapted from `erpnext.controllers.sales_and_purchase_return.make_return_doc`.
-	The rules (unpaid, one return only) are checked by `validate_return` on save.
+	The rules (in full, one return only, not deducted on a final invoice yet) are
+	checked on save.
 	"""
 
 	def update_item(source_doc, target_doc, source_parent):

@@ -800,6 +800,15 @@ class TestAdvanceInvoiceReturn(IntegrationTestCase):
 		# Cancelling the return would count the first invoice again: 150 %.
 		self.assertRaisesRegex(frappe.ValidationError, "cannot exceed", storno.cancel)
 
+	def test_cancellation_invoice_must_cancel_in_full(self):
+		so = make_order(1000)
+		ai = submitted_advance_invoice(so, 50)
+		storno = make_advance_return(ai.name)
+		storno.items[0].rate = flt(storno.items[0].rate) / 2
+
+		# A smaller credit would still count as cancelling the whole invoice.
+		self.assertRaisesRegex(frappe.ValidationError, "in full", storno.insert)
+
 	def test_cancelled_invoice_leaves_the_amount_billed_in_advance(self):
 		so = make_order(1000)
 		ai = submitted_advance_invoice(so, 20)
