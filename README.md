@@ -27,7 +27,8 @@ Install the app, then open **Advance Invoice Settings**:
 
 | Setting | Meaning |
 |---|---|
-| _Position Name_, _Position Description_, _UOM_ | Text and unit of the line of a percentage invoice. The description is a Jinja template with `percentage` and `sales_order`. |
+| _Default Percentage_ | Prefills the dialog for the first Advance Invoice of an order. Not used when the payment terms of the order split the amount: then each row of the payment schedule sets the percentage. |
+| _Item Name_, _Description_, _UOM_ | Text and unit of the line of a percentage invoice. Both texts take the placeholders `{percentage}`, `{sales_order}`, `{order_date}` and `{po_no}`. For orders in another language, add a **Translation** of the text that keeps the placeholders unchanged. |
 | _Credit Days_ | Due date when neither the order's payment schedule nor its payment terms give one. |
 | _Book VAT on Advance Payments_ | See below. Off by default. |
 | _Show Advance Invoiced in Sales Order List_ | Adds a column to the **Sales Order** list with a bar showing the share of the order total billed in advance. Off by default. |
