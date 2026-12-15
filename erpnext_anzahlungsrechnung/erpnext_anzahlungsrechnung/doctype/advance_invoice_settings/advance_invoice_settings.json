@@ -7,6 +7,7 @@
  "engine": "InnoDB",
  "field_order": [
   "percentage_line_section",
+  "default_percentage",
   "position_name",
   "position_description",
   "uom",
@@ -21,17 +22,16 @@
    "label": "Percentage Line"
   },
   {
-   "description": "Leave empty for \"Advance Payment\" in the user's language.",
+   "description": "Leave empty for \"Advance Payment\" in the language of the <b>Sales Order</b>. Placeholders: <code>{percentage}</code>, <code>{sales_order}</code>, <code>{order_date}</code>, <code>{po_no}</code>. For other languages, add a <b>Translation</b> of this text.",
    "fieldname": "position_name",
    "fieldtype": "Data",
    "label": "Position Name"
   },
   {
-   "description": "Jinja template. Available: <code>percentage</code> and <code>sales_order</code> (the <b>Sales Order</b> document). Leave empty for a default text.",
+   "description": "Leave empty for a default text in the language of the <b>Sales Order</b>. Placeholders: <code>{percentage}</code>, <code>{sales_order}</code>, <code>{order_date}</code>, <code>{po_no}</code>. For other languages, add a <b>Translation</b> of this text.",
    "fieldname": "position_description",
-   "fieldtype": "Code",
-   "label": "Position Description",
-   "options": "Jinja"
+   "fieldtype": "Small Text",
+   "label": "Position Description"
   },
   {
    "fieldname": "uom",
@@ -51,6 +51,12 @@
    "fieldtype": "Int",
    "label": "Credit Days",
    "non_negative": 1
+  },
+  {
+   "description": "Prefills the dialog for a <b>Sales Order</b> whose payment schedule has a single row. Otherwise the payment schedule sets the percentage.",
+   "fieldname": "default_percentage",
+   "fieldtype": "Percent",
+   "label": "Default Percentage"
   }
  ],
  "grid_page_length": 50,
@@ -58,7 +64,7 @@
  "issingle": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-14 19:14:15.674904",
+ "modified": "2026-12-15 15:57:05.672452",
  "modified_by": "Administrator",
  "module": "ERPNext Anzahlungsrechnung",
  "name": "Advance Invoice Settings",

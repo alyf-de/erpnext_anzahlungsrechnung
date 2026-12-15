@@ -364,13 +364,13 @@ msgstr ""
 #. Description of the 'Position Description' (Code) field in DocType 'Advance
 #. Invoice Settings'
 #: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:30
-msgid "Jinja template. Available: <code>percentage</code> and <code>sales_order</code> (the <b>Sales Order</b> document). Leave empty for a default text."
+msgid "Leave empty for a default text in the language of the <b>Sales Order</b>. Placeholders: <code>{percentage}</code>, <code>{sales_order}</code>, <code>{order_date}</code>, <code>{po_no}</code>. For other languages, add a <b>Translation</b> of this text."
 msgstr ""
 
 #. Description of the 'Position Name' (Data) field in DocType 'Advance Invoice
 #. Settings'
 #: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:24
-msgid "Leave empty for \"Advance Payment\" in the user's language."
+msgid "Leave empty for \"Advance Payment\" in the language of the <b>Sales Order</b>. Placeholders: <code>{percentage}</code>, <code>{sales_order}</code>, <code>{order_date}</code>, <code>{po_no}</code>. For other languages, add a <b>Translation</b> of this text."
 msgstr ""
 
 #: erpnext_anzahlungsrechnung/scripts/sales_invoice.py:96
@@ -699,3 +699,11 @@ msgstr ""
 msgid "{0}: {1}, outstanding {2}"
 msgstr ""
 
+msgid "Default Percentage"
+msgstr ""
+
+msgid "Prefills the dialog for a <b>Sales Order</b> whose payment schedule has a single row. Otherwise the payment schedule sets the percentage."
+msgstr ""
+
+msgid "{0}: only the placeholders {1} are possible."
+msgstr ""

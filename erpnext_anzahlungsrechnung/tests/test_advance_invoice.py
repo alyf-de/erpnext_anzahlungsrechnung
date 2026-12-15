@@ -13,7 +13,7 @@ from erpnext.selling.doctype.sales_order.sales_order import make_sales_invoice
 from frappe.model.mapper import make_mapped_doc, map_docs
 from frappe.model.naming import NamingSeries
 from frappe.tests import IntegrationTestCase
-from frappe.utils import add_days, flt, getdate, nowdate
+from frappe.utils import add_days, flt, formatdate, getdate, nowdate
 
 from erpnext_anzahlungsrechnung.advance_invoice.payment_entry import get_oldest_open_advance_invoice
 from erpnext_anzahlungsrechnung.advance_invoice.sales_invoice import get_unpaid_advance_invoices
@@ -214,16 +214,56 @@ class TestAdvanceInvoiceCreation(IntegrationTestCase):
 		original = {field: settings.get(field) for field in ("position_name", "position_description", "uom")}
 		self.addCleanup(frappe.db.set_single_value, "Advance Invoice Settings", original)
 		settings.position_name = "Abschlag"
-		settings.position_description = "{{ percentage }} % of {{ sales_order.name }}"
+		settings.position_description = "{percentage} % of {sales_order} from {order_date}, PO {po_no}"
 		settings.uom = "Unit"
 		settings.save()
 		so = make_order()
+		so.db_set("po_no", "PO-4711")
 
 		[line] = make_advance_invoice(so.name, args={"mode": "percentage", "percentage": 30}).items
 
 		self.assertEqual(line.item_name, "Abschlag")
-		self.assertEqual(line.description, f"30.0 % of {so.name}")
+		self.assertEqual(
+			line.description, f"30 % of {so.name} from {formatdate(so.transaction_date)}, PO PO-4711"
+		)
 		self.assertEqual(line.uom, "Unit")
+
+	def test_position_text_from_settings_is_translated_into_the_language_of_the_order(self):
+		settings = frappe.get_single("Advance Invoice Settings")
+		self.addCleanup(
+			frappe.db.set_single_value,
+			"Advance Invoice Settings",
+			"position_description",
+			settings.position_description,
+		)
+		settings.position_description = "{percentage} % of {sales_order}"
+		settings.save()
+		translation = frappe.get_doc(
+			{
+				"doctype": "Translation",
+				"language": "de",
+				"source_text": "{percentage} % of {sales_order}",
+				"translated_text": "{percentage} % von {sales_order}",
+			}
+		).insert()
+		self.addCleanup(translation.delete)
+		so = make_order(1000)
+		so.db_set("language", "de")
+		self.assertNotEqual(frappe.local.lang, "de")
+
+		[line] = make_advance_invoice(so.name, args={"mode": "percentage", "percentage": 30}).items
+
+		self.assertEqual(line.description, f"30 % von {so.name}")
+
+	def test_settings_accept_only_the_plain_placeholders(self):
+		settings = frappe.get_single("Advance Invoice Settings")
+		settings.position_description = "{percentage} % {sales_order} {order_date} {po_no}"
+		settings.validate()
+
+		for text in ("{customer}", "{percentage", "{percentage.upper}", "{percentage:{po_no}}", "{po_no!r}"):
+			settings.position_description = text
+			with self.subTest(text=text):
+				self.assertRaisesRegex(frappe.ValidationError, "placeholders", settings.validate)
 
 	def test_percentage_line_is_worded_in_the_language_of_the_order(self):
 		translation = frappe.get_doc(
@@ -463,6 +503,19 @@ class TestAdvanceInvoicePricing(IntegrationTestCase):
 
 
 class TestAdvanceInvoiceDueDate(IntegrationTestCase):
+	def test_default_percentage_prefills_orders_without_a_plan(self):
+		original = frappe.db.get_single_value("Advance Invoice Settings", "default_percentage")
+		self.addCleanup(
+			frappe.db.set_single_value, "Advance Invoice Settings", "default_percentage", original
+		)
+		frappe.db.set_single_value("Advance Invoice Settings", "default_percentage", 30)
+
+		self.assertEqual(get_dialog_data(make_order(1000).name)["percentage"], 30)
+
+		# A payment schedule with advance rows wins over the default.
+		planned = make_order(1000, schedule=[(50, add_days(nowdate(), 7)), (50, add_days(nowdate(), 30))])
+		self.assertEqual(get_dialog_data(planned.name)["percentage"], 50)
+
 	def test_plan_row_sets_share_and_due_date(self):
 		first_due, second_due = add_days(nowdate(), 7), add_days(nowdate(), 30)
 		so = make_order(1000, schedule=[(30, first_due), (30, second_due), (40, add_days(nowdate(), 60))])

@@ -369,14 +369,14 @@ msgstr "Ist Storno"
 #. Description of the 'Position Description' (Code) field in DocType 'Advance
 #. Invoice Settings'
 #: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:30
-msgid "Jinja template. Available: <code>percentage</code> and <code>sales_order</code> (the <b>Sales Order</b> document). Leave empty for a default text."
-msgstr "Jinja-Vorlage. Verfügbar: <code>percentage</code> und <code>sales_order</code> (der <b>Auftrag</b>). Leer lassen für einen Standardtext."
+msgid "Leave empty for a default text in the language of the <b>Sales Order</b>. Placeholders: <code>{percentage}</code>, <code>{sales_order}</code>, <code>{order_date}</code>, <code>{po_no}</code>. For other languages, add a <b>Translation</b> of this text."
+msgstr "Leer lassen für einen Standardtext in der Sprache des <b>Auftrags</b>. Platzhalter: <code>{percentage}</code>, <code>{sales_order}</code>, <code>{order_date}</code>, <code>{po_no}</code>. Für andere Sprachen eine <b>Übersetzung</b> dieses Textes anlegen."
 
 #. Description of the 'Position Name' (Data) field in DocType 'Advance Invoice
 #. Settings'
 #: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:24
-msgid "Leave empty for \"Advance Payment\" in the user's language."
-msgstr "Leer lassen für „Anzahlung“ in der Sprache des Benutzers."
+msgid "Leave empty for \"Advance Payment\" in the language of the <b>Sales Order</b>. Placeholders: <code>{percentage}</code>, <code>{sales_order}</code>, <code>{order_date}</code>, <code>{po_no}</code>. For other languages, add a <b>Translation</b> of this text."
+msgstr "Leer lassen für „Anzahlung“ in der Sprache des <b>Auftrags</b>. Platzhalter: <code>{percentage}</code>, <code>{sales_order}</code>, <code>{order_date}</code>, <code>{po_no}</code>. Für andere Sprachen eine <b>Übersetzung</b> dieses Textes anlegen."
 
 #: erpnext_anzahlungsrechnung/scripts/sales_invoice.py:96
 #, python-brace-format
@@ -711,3 +711,11 @@ msgstr "{0} muss mit {1} auf {2} übereinstimmen."
 msgid "{0}: {1}, outstanding {2}"
 msgstr "{0}: {1}, offen {2}"
 
+msgid "Default Percentage"
+msgstr "Standard-Prozentsatz"
+
+msgid "Prefills the dialog for a <b>Sales Order</b> whose payment schedule has a single row. Otherwise the payment schedule sets the percentage."
+msgstr "Wird im Dialog vorbelegt, wenn der Zahlungsplan des <b>Auftrags</b> nur eine Zeile hat. Sonst bestimmt der Zahlungsplan den Prozentsatz."
+
+msgid "{0}: only the placeholders {1} are possible."
+msgstr "{0}: Nur die Platzhalter {1} sind möglich."
