@@ -460,7 +460,8 @@ class TestAdvanceInvoiceEInvoice(IntegrationTestCase):
 
 		payments = get_advance_payments(self.make_final_invoice(so))
 
-		self.assertEqual(
+		# Both payments are dated today; their order is ERPNext's.
+		self.assertCountEqual(
 			[
 				(payment.title, payment.amount, [tax.tax_amount for tax in payment.taxes])
 				for payment in payments
