@@ -10,14 +10,15 @@ from unittest.mock import patch
 import frappe
 from erpnext.selling.doctype.sales_order.sales_order import make_sales_invoice
 from frappe.tests import IntegrationTestCase
-from frappe.utils import flt, getdate
+from frappe.utils import add_days, flt, formatdate, getdate
 from lxml import etree
 
 from erpnext_anzahlungsrechnung.advance_invoice.einvoice import add_advance_payments_note, has_einvoice
-from erpnext_anzahlungsrechnung.advance_invoice.sales_invoice import get_paid_advance_invoices
+from erpnext_anzahlungsrechnung.advance_invoice.sales_invoice import get_advance_payments
 from erpnext_anzahlungsrechnung.erpnext_anzahlungsrechnung.doctype.advance_invoice.advance_invoice import (
 	make_advance_invoice,
 	make_advance_return,
+	make_payment_entry,
 )
 from erpnext_anzahlungsrechnung.tests.test_advance_invoice import (
 	COMPANY,
@@ -28,6 +29,7 @@ from erpnext_anzahlungsrechnung.tests.test_advance_invoice import (
 	make_order,
 	pay,
 )
+from erpnext_anzahlungsrechnung.tests.test_advance_invoice_print import money, pay_order, render_sales_invoice
 
 if has_einvoice():
 	from drafthorse.models.document import Document, IncludedNote
@@ -309,20 +311,23 @@ class TestAdvanceInvoiceEInvoice(IntegrationTestCase):
 	def test_final_invoice_lists_deducted_advances(self):
 		so = self.make_order()
 		paid = self.make_advance_invoice(so)
-		pay(paid)
-		self.make_advance_invoice(so)  # unpaid: not deducted, not listed
+		payment = pay(paid)
+		unpaid = self.make_advance_invoice(so)  # not deducted, not listed
 
 		si = make_sales_invoice(so.name)
 		si.set_advances()
 		si.insert()
 
-		[advance] = get_paid_advance_invoices(si)
-		self.assertEqual(advance.title, paid.title)
-		self.assertEqual((advance.gross, advance.net, advance.vat), (357, 300, 57))
-
 		xml = self.assert_valid(si, "XRECHNUNG")
-		[note] = [note for note in xml_values(xml, "//ram:IncludedNote/ram:Content") if paid.title in note]
-		self.assertIn(frappe.utils.formatdate(paid.posting_date), note)
+		note = get_xml_note(xml)
+		self.assertEqual(
+			note_rows(note),
+			[
+				f"Advance payment for {paid.title} dated {formatdate(payment.posting_date)}: "
+				f"{money(357)} (incl. VAT 19 % {money(57)})"
+			],
+		)
+		self.assertNotIn(unpaid.title, note)
 		summation = "//ram:SpecifiedTradeSettlementHeaderMonetarySummation"
 		self.assertEqual(flt(xml_value(xml, f"{summation}/ram:TotalPrepaidAmount")), 357)
 		self.assertEqual(flt(xml_value(xml, f"{summation}/ram:DuePayableAmount")), flt(si.outstanding_amount))
@@ -348,6 +353,44 @@ class TestAdvanceInvoiceEInvoice(IntegrationTestCase):
 		notes = xml_values(xml, "//ram:IncludedNote/ram:Content")
 		self.assertTrue(any(note.startswith("Abgezogene Anzahlungen (Test):") for note in notes), notes)
 
+	def test_note_is_dated_with_the_payment_not_the_advance_invoice(self):
+		so = self.make_order()
+		ai = self.make_advance_invoice(so)
+		pe = make_payment_entry(ai.name)
+		pe.posting_date = pe.reference_date = add_days(ai.posting_date, -5)
+		pe.insert()
+		pe.submit()
+		si = self.make_final_invoice(so)
+		si.insert()
+
+		note = get_xml_note(self.assert_valid(si, "XRECHNUNG"))
+
+		self.assertIn(f"Advance payment for {ai.title} dated {formatdate(pe.posting_date)}:", note)
+		self.assertNotIn(formatdate(ai.posting_date), note)
+
+	def test_note_states_the_same_rows_as_the_print(self):
+		so = self.make_order()
+		ai = self.make_advance_invoice(so)
+		linked = pay(ai)
+		plain = pay_order(so, 100)
+		si = self.make_final_invoice(so)
+		si.insert()
+		si.submit()
+
+		note = get_xml_note(self.assert_valid(si, "XRECHNUNG"))
+		printed = render_sales_invoice(si)
+
+		with_invoice = f"Advance payment for {ai.title} dated {formatdate(linked.posting_date)}"
+		vat = f"(incl. VAT 19 % {money(57)})"
+		without_invoice = f"Advance payment dated {formatdate(plain.posting_date)}"
+		self.assertIn(f"{with_invoice} {vat} {money(-357)}", printed)
+		self.assertIn(f"{without_invoice} {money(-100)}", printed)
+		# Both payments are dated today; their order is ERPNext's.
+		self.assertCountEqual(
+			note_rows(note),
+			[f"{with_invoice}: {money(357)} {vat}", f"{without_invoice}: {money(100)}"],
+		)
+
 	def test_deducted_vat_leaves_freight_out(self):
 		freight = {
 			"charge_type": "Actual",
@@ -359,10 +402,21 @@ class TestAdvanceInvoiceEInvoice(IntegrationTestCase):
 		ai = self.make_advance_invoice(so, percentage=10)  # net 100, VAT 19, freight 10
 		pay(ai)
 
-		[advance] = get_paid_advance_invoices(self.make_final_invoice(so))
+		[payment] = get_advance_payments(self.make_final_invoice(so))
 
-		self.assertEqual((advance.gross, advance.net, advance.vat), (129, 110, 19))
-		self.assertEqual(advance.taxes, [{"description": "VAT 19 %", "rate": 19, "tax_amount": 19}])
+		self.assertEqual(payment.amount, 129)
+		self.assertEqual(
+			payment.taxes,
+			[
+				{
+					"description": "VAT 19 %",
+					"rate": 19,
+					"account_head": VAT_19["account_head"],
+					"tax_amount": 19,
+					"net_amount": 100,
+				}
+			],
+		)
 
 	def test_deducted_vat_per_rate(self):
 		template = make_item_tax_template()
@@ -378,16 +432,14 @@ class TestAdvanceInvoiceEInvoice(IntegrationTestCase):
 		pay(ai)
 		si = self.make_final_invoice(so)
 
-		[advance] = get_paid_advance_invoices(si)
+		[payment] = get_advance_payments(si)
 
-		self.assertEqual((advance.gross, advance.net, advance.vat), (571, 500, 71))
+		self.assertEqual(payment.amount, 571)
 		self.assertEqual(
-			[(tax.description, tax.rate, tax.tax_amount) for tax in advance.taxes],
+			[(tax.description, tax.rate, tax.tax_amount) for tax in payment.taxes],
 			[("VAT 19 %", 19, 57), ("VAT 7 %", 7, 14)],
 		)
-		note = get_note(si)
-		self.assertIn("19 %", note)
-		self.assertIn("7 %", note)
+		self.assertIn(f"(incl. VAT 19 % {money(57)}, 7 % {money(14)})", get_note(si))
 
 	def test_partly_deducted_advance_is_scaled(self):
 		so = self.make_order()
@@ -395,10 +447,10 @@ class TestAdvanceInvoiceEInvoice(IntegrationTestCase):
 		si = self.make_final_invoice(so)
 		si.advances[0].allocated_amount = 100
 
-		[advance] = get_paid_advance_invoices(si)
+		[payment] = get_advance_payments(si)
 
-		self.assertEqual((advance.gross, advance.net, advance.vat), (100, 84.03, 15.97))
-		self.assertEqual([tax.tax_amount for tax in advance.taxes], [15.97])
+		self.assertEqual(payment.amount, 100)
+		self.assertEqual([tax.tax_amount for tax in payment.taxes], [15.97])
 
 	def test_two_advance_invoices_on_one_final_invoice(self):
 		so = self.make_order()
@@ -407,12 +459,30 @@ class TestAdvanceInvoiceEInvoice(IntegrationTestCase):
 		pay(first)
 		pay(second)
 
-		advances = get_paid_advance_invoices(self.make_final_invoice(so))
+		payments = get_advance_payments(self.make_final_invoice(so))
 
-		self.assertEqual(
-			[(advance.title, advance.gross, advance.vat) for advance in advances],
-			[(first.title, 357, 57), (second.title, 238, 38)],
+		# Both payments are dated today; their order is ERPNext's.
+		self.assertCountEqual(
+			[
+				(payment.title, payment.amount, [tax.tax_amount for tax in payment.taxes])
+				for payment in payments
+			],
+			[(first.title, 357, [57]), (second.title, 238, [38])],
 		)
+
+
+def get_xml_note(xml: bytes) -> str:
+	[note] = [
+		note
+		for note in xml_values(xml, "//ram:IncludedNote/ram:Content")
+		if note.startswith("Advance payments deducted in this invoice:")
+	]
+	return note
+
+
+def note_rows(note: str) -> list[str]:
+	"""The note's lines after its intro, one per payment."""
+	return note.splitlines()[1:]
 
 
 def get_note(si) -> str:

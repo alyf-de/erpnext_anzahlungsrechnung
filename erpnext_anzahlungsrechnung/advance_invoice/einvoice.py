@@ -9,7 +9,7 @@ import frappe
 from frappe import _
 from frappe.utils import flt, fmt_money, formatdate
 
-from erpnext_anzahlungsrechnung.advance_invoice.sales_invoice import get_paid_advance_invoices
+from erpnext_anzahlungsrechnung.advance_invoice.sales_invoice import get_advance_payments
 
 
 def has_einvoice() -> bool:
@@ -41,12 +41,17 @@ def on_submit(doc, method=None):
 
 
 def add_advance_payments_note(doc, method=None, einvoice=None):
-	"""Sales Invoice, after_einvoice_generation: list the deducted Advance Invoices
-	in a header note. eu_einvoice writes their sum as prepaid amount (BT-113)."""
+	"""Sales Invoice, after_einvoice_generation: list the deducted payments in a
+	header note, with the same rows as the print format "Sales Invoice with
+	Advance Payments". eu_einvoice writes their sum as prepaid amount (BT-113)."""
 	from drafthorse.models.document import IncludedNote
 
-	advances = get_paid_advance_invoices(doc)
-	if not advances:
+	# Like the print: payments in another currency than the invoice are not listed.
+	if doc.party_account_currency and doc.party_account_currency != doc.currency:
+		return
+
+	payments = get_advance_payments(doc)
+	if not payments:
 		return
 
 	def money(amount):
@@ -56,19 +61,20 @@ def add_advance_payments_note(doc, method=None, einvoice=None):
 		return fmt_money(rate, precision=0 if flt(rate).is_integer() else 2)
 
 	lines = [_("Advance payments deducted in this invoice:", lang=doc.language)]
-	for advance in advances:
-		vat = money(advance.vat)
-		if len(advance.taxes) > 1:
-			vat += ": " + ", ".join(f"{percent(tax.rate)} % {money(tax.tax_amount)}" for tax in advance.taxes)
-		lines.append(
-			_("{0} of {1}: {2} (net {3}, VAT {4})", lang=doc.language).format(
-				advance.title,
-				formatdate(advance.posting_date),
-				money(advance.gross),
-				money(advance.net),
-				vat,
+	for payment in payments:
+		received_on = formatdate(payment.posting_date)
+		if payment.title:
+			line = _("Advance payment for {0} dated {1}", lang=doc.language).format(
+				payment.title, received_on
 			)
-		)
+		else:
+			line = _("Advance payment dated {0}", lang=doc.language).format(received_on)
+		line += f": {money(payment.amount)}"
+		if payment.taxes:
+			incl_vat = _("incl. VAT", lang=doc.language)
+			vat = ", ".join(f"{percent(tax.rate)} % {money(tax.tax_amount)}" for tax in payment.taxes)
+			line += f" ({incl_vat} {vat})"
+		lines.append(line)
 
 	note = IncludedNote(subject_code="TXD")  # Tax declaration (UNTDID 4451)
 	note.content = "\n".join(lines)
