@@ -60,8 +60,8 @@ Invoice and the custom fields of the old solution (Invoice Type on Sales Order a
 Invoice, the Down Payment section on Company, the Down Payment links on Journal Entry). Down
 Payment Invoices can then no longer be opened or printed. Their database tables, all Journal
 Entries, Payment Entries and Sales Invoices are kept. The Sales Invoice print format of the
-old solution is kept too, but no longer lists down payments: check the print formats you use
-for Sales Invoices.
+old solution is kept too, but no longer lists down payments or the tax rate of an item: check
+the print formats you use for Sales Invoices.
 """
 
 
@@ -79,7 +79,8 @@ def execute():
 
 	# The Sales Invoice print format of the old solution stays: a site may use it as
 	# default, in a Notification or in an Auto Repeat. Its down payment rows depend on
-	# the fields removed above and are simply left out from now on.
+	# the fields removed above and its tax rate column on a print hook that is gone;
+	# both are simply left empty from now on.
 	frappe.delete_doc_if_exists("Print Format", "Anzahlungsrechnung", force=True)
 
 	# Customize Form rows on the Sales Order's connections, and customizations of
