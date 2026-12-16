@@ -13,6 +13,8 @@ from frappe.utils import flt
 from erpnext_anzahlungsrechnung.advance_invoice.custom_fields import make_property_setters
 from erpnext_anzahlungsrechnung.tests.test_advance_invoice import make_order, pay, submitted_advance_invoice
 
+OLD_SALES_INVOICE_PRINT_FORMAT = "Rechnung (inkl. Anzahlungs- und Schlussrechnung)"
+
 APP = "erpnext_anzahlungsrechnung"
 CLEANUP_PATCH = "erpnext_anzahlungsrechnung.patches.remove_down_payment_invoice"
 SALES_INVOICE_DEFAULTS = (
@@ -101,8 +103,22 @@ class TestCleanupPatch(IntegrationTestCase):
 			"Company", "book_advance_payments_in_separate_party_account", "hidden", 1, "Check"
 		)
 
+		if not frappe.db.exists("Print Format", OLD_SALES_INVOICE_PRINT_FORMAT):
+			frappe.get_doc(
+				{
+					"doctype": "Print Format",
+					"name": OLD_SALES_INVOICE_PRINT_FORMAT,
+					"doc_type": "Sales Invoice",
+					"custom_format": 1,
+					"print_format_type": "Jinja",
+					"html": "<p>{{ doc.name }}</p>",
+				}
+			).insert()
+
 		execute()
 
+		# A site may use it as default, in a Notification or in an Auto Repeat.
+		self.assertTrue(frappe.db.exists("Print Format", OLD_SALES_INVOICE_PRINT_FORMAT))
 		self.assertFalse(frappe.db.exists("Custom Field", "Sales Order-custom_invoice_type"))
 		self.assertFalse(frappe.db.exists("Property Setter", HIDDEN_SEPARATE_PARTY_ACCOUNT))
 		for name in SALES_INVOICE_DEFAULTS:

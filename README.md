@@ -88,7 +88,7 @@ Optional apps: [eu_einvoice](https://github.com/alyf-de/eu_einvoice) for the e-i
 
 Earlier versions of this app billed advances with a **Down Payment Invoice**. This version removes that solution and does not convert existing documents. The old version stays available, unmaintained, on the branch `version-16-legacy`.
 
-On `bench migrate` a patch removes the DocTypes **Down Payment Invoice**, **Down Payment Settings**, **Sales Invoice Down Payment** and **Company Down Payment Account**, their print formats and the old custom fields (e.g. _Invoice Type_ on **Sales Order** and **Sales Invoice**). Database tables, **Journal Entries**, **Payment Entries** and **Sales Invoices** are kept.
+On `bench migrate` a patch removes the DocTypes **Down Payment Invoice**, **Down Payment Settings**, **Sales Invoice Down Payment** and **Company Down Payment Account**, the print format of the Down Payment Invoice and the old custom fields (e.g. _Invoice Type_ on **Sales Order** and **Sales Invoice**). Database tables, **Journal Entries**, **Payment Entries** and **Sales Invoices** are kept. The old **Sales Invoice** print format is kept too, but no longer lists down payments: check the print formats you use for Sales Invoices.
 
 On a site that holds submitted or cancelled Down Payment Invoices the migration stops and changes nothing. Either switch the app to `version-16-legacy` and migrate again, or move to this version:
 

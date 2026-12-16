@@ -1,9 +1,6 @@
 """Remove what the older Down Payment Invoice solution left on a site."""
 
 import frappe
-from frappe.custom.doctype.property_setter.property_setter import make_property_setter
-
-from erpnext_anzahlungsrechnung.advance_invoice.print_format import SALES_INVOICE_PRINT_FORMAT_NAME
 
 OLD_DOCTYPES = (
 	"Down Payment Invoice",
@@ -36,7 +33,6 @@ OLD_PROPERTY_SETTERS = (
 	"Sales Order-payment_schedule-description",
 	"Sales Invoice-update_billed_amount_in_sales_order-description",
 )
-OLD_SALES_INVOICE_PRINT_FORMAT = "Rechnung (inkl. Anzahlungs- und Schlussrechnung)"
 
 LEGACY_BRANCH = "version-16-legacy"
 OVERRIDE = "remove_down_payment_invoices"
@@ -59,11 +55,13 @@ To move to this version:
 3. Run `bench --site [site] set-config remove_down_payment_invoices 1` and migrate again.
 
 The migration then removes the DocTypes Down Payment Invoice, Down Payment Settings, Sales
-Invoice Down Payment and Company Down Payment Account, their print formats and the custom
-fields of the old solution (Invoice Type on Sales Order and Sales Invoice, the Down Payment
-section on Company, the Down Payment links on Journal Entry). Down Payment Invoices can then
-no longer be opened or printed. Their database tables, all Journal Entries, Payment Entries
-and Sales Invoices are kept.
+Invoice Down Payment and Company Down Payment Account, the print format of the Down Payment
+Invoice and the custom fields of the old solution (Invoice Type on Sales Order and Sales
+Invoice, the Down Payment section on Company, the Down Payment links on Journal Entry). Down
+Payment Invoices can then no longer be opened or printed. Their database tables, all Journal
+Entries, Payment Entries and Sales Invoices are kept. The Sales Invoice print format of the
+old solution is kept too, but no longer lists down payments: check the print formats you use
+for Sales Invoices.
 """
 
 
@@ -79,20 +77,9 @@ def execute():
 	for name in OLD_PROPERTY_SETTERS:
 		frappe.delete_doc_if_exists("Property Setter", name)
 
-	if (
-		frappe.db.get_value("Property Setter", "Sales Invoice-main-default_print_format", "value")
-		== OLD_SALES_INVOICE_PRINT_FORMAT
-	):
-		make_property_setter(
-			"Sales Invoice",
-			None,
-			"default_print_format",
-			SALES_INVOICE_PRINT_FORMAT_NAME,
-			"Data",
-			for_doctype=True,
-		)
-	# force: a Notification or Auto Repeat naming the format must not stop the migration.
-	frappe.delete_doc_if_exists("Print Format", OLD_SALES_INVOICE_PRINT_FORMAT, force=True)
+	# The Sales Invoice print format of the old solution stays: a site may use it as
+	# default, in a Notification or in an Auto Repeat. Its down payment rows depend on
+	# the fields removed above and are simply left out from now on.
 	frappe.delete_doc_if_exists("Print Format", "Anzahlungsrechnung", force=True)
 
 	# Customize Form rows on the Sales Order's connections, and customizations of
