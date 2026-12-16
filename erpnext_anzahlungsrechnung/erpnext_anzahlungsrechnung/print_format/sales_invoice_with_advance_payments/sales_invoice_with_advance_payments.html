@@ -1,0 +1,259 @@
+{#- Sales Invoice in the layout of the Advance Invoice format (DIN 5008). As a final
+    invoice it deducts the advances received and states the VAT contained in them
+    (§ 14 Abs. 5 UStG, UStAE 14.8 Abs. 7: gross deduction with the tax stated).
+    Sites with their own invoice format can copy the block marked "ADVANCES"
+    (it needs `payments`, `paid_with_invoice` and `amount_due` from the top). -#}
+{% set cmp_addr = frappe.get_cached_doc("Address", doc.company_address) if doc.company_address else None %}
+{% set customer_country = frappe.db.get_value("Address", doc.customer_address, "country") if doc.customer_address else None %}
+{% set term = doc.payment_schedule[0] if doc.payment_schedule | length == 1 else None %}
+{#- With taxes included in the prices the lines are printed net, so that lines,
+    net total, taxes and grand total add up. -#}
+{% set prices_include_tax = doc.taxes | selectattr("included_in_print_rate") | list | length > 0 %}
+{% set discount = 0 if prices_include_tax else frappe.utils.flt(doc.net_total - doc.total, 2) %}
+{% set precision = doc.precision("grand_total") %}
+{% set invoice_total = doc.rounded_total or doc.grand_total %}
+{#- ERPNext keeps advances in the currency of the receivable account. -#}
+{% set same_currency = not doc.party_account_currency or doc.party_account_currency == doc.currency %}
+{#- What was received before the invoice (one row per payment) and with it.
+    Not `outstanding_amount`, which changes when the invoice is paid later. -#}
+{% set payments = get_advance_payments(doc) if same_currency else [] %}
+{% set paid_with_invoice = frappe.utils.flt(doc.paid_amount - doc.change_amount, precision) %}
+{% set amount_due = frappe.utils.flt(invoice_total - doc.total_advance - paid_with_invoice - doc.write_off_amount, precision) %}
+
+<!-- HEAD -->
+<div id="header">
+	<div class="letter-head">
+		{{ letter_head or "" }}
+	</div>
+</div>
+
+<div class="contact-row">
+	<div id="address">
+		{% if cmp_addr %}
+		<div id="sender">
+			<p>{{ doc.company }} &#183; {{ cmp_addr.address_line1 }} &#183; {{ cmp_addr.pincode }} {{ cmp_addr.city }}
+				{%- if customer_country and cmp_addr.country != customer_country %} &#183; {{ _(cmp_addr.country) | upper }}{% endif %}
+			</p>
+		</div>
+		{% endif %}
+		{{ doc.customer_name }}<br>
+		{{ doc.address_display or "" }}
+	</div>
+
+	<div id="contact">
+		<table class="w-100 text-small">
+			<tr>
+				<td>{{ _("Invoice Number") }}:</td>
+				<td class="text-right">{{ doc.name if doc.docstatus == 1 else "–" }}</td>
+			</tr>
+			<tr>
+				<td>{{ _("Invoice Date") }}:</td>
+				<td class="text-right">{{ doc.get_formatted("posting_date") }}</td>
+			</tr>
+			<tr>
+				<td>{{ _("Customer No.") }}:</td>
+				<td class="text-right">{{ doc.customer }}</td>
+			</tr>
+			{% if doc.po_no %}
+			<tr>
+				<td>{{ _("Your PO No.") }}:</td>
+				<td class="text-right">{{ doc.po_no }}{% if doc.po_date %} / {{ doc.get_formatted("po_date") }}{% endif %}</td>
+			</tr>
+			{% endif %}
+			{% if doc.tax_id %}
+			<tr>
+				<td>{{ _("Your Tax ID") }}:</td>
+				<td class="text-right">{{ doc.tax_id }}</td>
+			</tr>
+			{% endif %}
+			{% if doc.company_tax_id %}
+			<tr>
+				<td>{{ _("Our Tax ID") }}:</td>
+				<td class="text-right">{{ doc.company_tax_id }}</td>
+			</tr>
+			{% endif %}
+			{% if doc.from_date and doc.to_date %}
+			<tr>
+				<td>{{ _("Performance Period") }}:</td>
+				<td class="text-right">{{ doc.get_formatted("from_date") }} – {{ doc.get_formatted("to_date") }}</td>
+			</tr>
+			{% endif %}
+		</table>
+	</div>
+</div>
+
+<div id="faltmarke-1" class="din-mark"></div>
+<div id="lochmarke" class="din-mark"></div>
+<div id="faltmarke-2" class="din-mark"></div>
+
+<!-- CONTENT -->
+<div id="text">
+	<div id="subject">
+		{% set heading = _("Invoice Correction") if doc.is_return else _("Invoice") %}
+		{% if doc.docstatus == 0 %}
+			<p><strong>{{ heading }} ({{ _("Draft") }})</strong></p>
+		{% elif doc.docstatus == 2 %}
+			<p><strong>{{ heading }} {{ doc.name }} ({{ _("Cancelled") }})</strong></p>
+		{% else %}
+			<p><strong>{{ heading }} {{ doc.name }}</strong></p>
+		{% endif %}
+		{% if doc.is_return and doc.return_against %}
+		<p class="text-small">{{ _("Corrects invoice {0}").format(doc.return_against) }}</p>
+		{% endif %}
+	</div>
+
+	<table class="w-100 text-small">
+		<thead class="black-border">
+			<tr>
+				<th style="width: 6%">{{ _("Pos.") }}</th>
+				<th style="width: 46%">{{ _("Description") }}</th>
+				<th style="width: 14%" class="text-right">{{ _("Quantity") }}</th>
+				<th style="width: 16%" class="text-right">{{ _("Unit Price") }}</th>
+				<th style="width: 18%" class="text-right">{{ _("Amount") }}</th>
+			</tr>
+		</thead>
+		<tbody>
+			{% for item in doc.items %}
+			<tr>
+				<td>{{ item.idx }}</td>
+				<td>
+					<b>{{ item.item_name }}</b>
+					{% if item.description and (item.description | striptags | trim) != item.item_name %}
+					<br>{{ item.description }}
+					{% endif %}
+				</td>
+				<td class="text-right">{{ item.get_formatted("qty") }} {{ _(item.uom) if item.uom else "" }}</td>
+				<td class="text-right">{{ item.get_formatted("net_rate" if prices_include_tax else "rate") }}</td>
+				<td class="text-right">{{ item.get_formatted("net_amount" if prices_include_tax else "amount") }}</td>
+			</tr>
+			{% endfor %}
+		</tbody>
+		<tfoot class="black-border">
+			{% if discount %}
+			<tr>
+				<td colspan="4">{{ _("Total") }}</td>
+				<td class="text-right">{{ doc.get_formatted("total") }}</td>
+			</tr>
+			<tr>
+				<td colspan="4">{{ _("Discount") }}</td>
+				<td class="text-right">{{ frappe.utils.fmt_money(discount, currency=doc.currency) }}</td>
+			</tr>
+			{% endif %}
+			<tr>
+				<td colspan="4">{{ _("Net Total") }}</td>
+				<td class="text-right">{{ doc.get_formatted("net_total") }}</td>
+			</tr>
+			{% for tax in doc.taxes %}
+				{% if tax.tax_amount_after_discount_amount or print_settings.print_taxes_with_zero_amount %}
+				<tr>
+					<td colspan="4">
+						{{ tax.description | striptags }}
+						{#- The net amount this tax was charged on, needed when rates are mixed. -#}
+						{% set tax_base = get_tax_base(doc, tax) %}
+						{% if doc.taxes | length > 1 and tax_base %}
+						({{ _("on {0}").format(frappe.utils.fmt_money(tax_base, currency=doc.currency)) }})
+						{% endif %}
+					</td>
+					<td class="text-right">{{ tax.get_formatted("tax_amount_after_discount_amount") }}</td>
+				</tr>
+				{% endif %}
+			{% endfor %}
+			<tr>
+				<td colspan="4"><strong>{{ _("Grand Total") }}</strong></td>
+				<td class="text-right"><strong>{{ doc.get_formatted("grand_total") }}</strong></td>
+			</tr>
+			{% if doc.rounded_total and doc.rounding_adjustment %}
+			<tr>
+				<td colspan="4">{{ _("Rounding Adjustment") }}</td>
+				<td class="text-right">{{ doc.get_formatted("rounding_adjustment") }}</td>
+			</tr>
+			{% endif %}
+			{% if doc.currency != frappe.db.get_value("Company", doc.company, "default_currency") %}
+			<tr>
+				<td colspan="4">{{ _("Total Taxes and Charges (Company Currency)") }}</td>
+				<td class="text-right">{{ doc.get_formatted("base_total_taxes_and_charges") }}</td>
+			</tr>
+			{% endif %}
+			{#- ADVANCES: each payment received; for a payment on an Advance Invoice the
+			    VAT contained in it. -#}
+			{% if same_currency and (payments or paid_with_invoice or doc.write_off_amount) %}
+				{% for payment in payments %}
+				<tr>
+					<td colspan="4">
+						{% set received_on = frappe.utils.formatdate(payment.posting_date) %}
+						{% if payment.title %}
+						{{ _("Advance payment for {0} dated {1}").format(payment.title, received_on) }}
+						{% else %}
+						{{ _("Advance payment dated {0}").format(received_on) }}
+						{% endif %}
+						{% if payment.taxes %}
+						({{ _("incl. VAT") }}
+						{%- for tax in payment.taxes %} {{ frappe.utils.fmt_money(tax.rate, precision=(0 if tax.rate == (tax.rate | int) else 2)) }} % {{ frappe.utils.fmt_money(tax.tax_amount, currency=doc.currency) }}{{ "," if not loop.last }}
+						{%- endfor %})
+						{% endif %}
+					</td>
+					<td class="text-right">{{ frappe.utils.fmt_money(-payment.amount, currency=doc.currency) }}</td>
+				</tr>
+				{% endfor %}
+				{% if paid_with_invoice %}
+				<tr>
+					<td colspan="4">{{ _("Paid Amount") }}</td>
+					<td class="text-right">{{ frappe.utils.fmt_money(-paid_with_invoice, currency=doc.currency) }}</td>
+				</tr>
+				{% endif %}
+				{% if doc.write_off_amount %}
+				<tr>
+					<td colspan="4">{{ _("Write Off Amount") }}</td>
+					<td class="text-right">{{ frappe.utils.fmt_money(-doc.write_off_amount, currency=doc.currency) }}</td>
+				</tr>
+				{% endif %}
+				<tr>
+					<td colspan="4"><strong>{{ _("Amount Due") }}</strong></td>
+					<td class="text-right"><strong>{{ frappe.utils.fmt_money(amount_due, currency=doc.currency) }}</strong></td>
+				</tr>
+			{% elif doc.total_advance %}
+				{#- ponytail: other currency than the invoice, shown as ERPNext keeps it.
+				    Advance Invoices cannot occur here: they need the receivable currency. -#}
+				<tr>
+					<td colspan="4">{{ _("Total Advance") }}</td>
+					<td class="text-right">{{ doc.get_formatted("total_advance") }}</td>
+				</tr>
+				<tr>
+					<td colspan="4"><strong>{{ _("Outstanding Amount") }}</strong></td>
+					<td class="text-right"><strong>{{ doc.get_formatted("outstanding_amount") }}</strong></td>
+				</tr>
+			{% endif %}
+		</tfoot>
+	</table>
+
+	<br>
+	{% if not doc.is_return and (amount_due if same_currency else doc.outstanding_amount) > 0 %}
+		<p>{{ _("Payable by {0}.").format(doc.get_formatted("due_date")) }}</p>
+		{% if term and term.description %}
+		<p>{{ term.description | replace("\n", "<br>") }}</p>
+		{% elif term and term.discount and term.discount_date %}
+		<p>
+			{{ _("{0} discount for payment by {1}.").format(
+				term.get_formatted("discount") ~ (" %" if term.discount_type == "Percentage" else " " ~ doc.currency),
+				term.get_formatted("discount_date")) }}
+		</p>
+		{% endif %}
+	{% endif %}
+
+	{% if doc.terms and (doc.terms | striptags | trim) %}
+		<br>
+		{{ doc.terms }}
+	{% endif %}
+</div>
+
+<!-- FOOTER -->
+<div id="footer-html" class="visible-pdf">
+	<div class="letter-head-footer">
+		<p id="pagenum">
+			{{ _("Page {0} of {1}").format('<span class="page"></span>', '<span class="topage"></span>') }}
+		</p>
+		<div class="print-format-footer">
+			{{ footer or "" }}
+		</div>
+	</div>
+</div>

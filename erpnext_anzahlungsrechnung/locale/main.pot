@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ERPNext Anzahlungsrechnung VERSION\n"
 "Report-Msgid-Bugs-To: support@alyf.de\n"
-"POT-Creation-Date: 2026-12-14 15:47+0053\n"
-"PO-Revision-Date: 2026-12-14 15:47+0053\n"
+"POT-Creation-Date: 2026-12-14 16:02+0053\n"
+"PO-Revision-Date: 2026-12-14 16:02+0053\n"
 "Last-Translator: support@alyf.de\n"
 "Language-Team: support@alyf.de\n"
 "MIME-Version: 1.0\n"
@@ -43,6 +43,7 @@ msgstr ""
 
 #. Name of a DocType
 #: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.json:773
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/print_format/advance_invoice/advance_invoice.html:91
 #: erpnext_anzahlungsrechnung/public/js/sales_order_advance_invoice.js:15
 msgid "Advance Invoice"
 msgstr ""
@@ -110,6 +111,7 @@ msgid "Cancel Payment Entries linked to this down payment before cancelling: {0}
 msgstr ""
 
 #: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.js:78
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/print_format/advance_invoice/advance_invoice.html:91
 msgid "Cancellation Invoice"
 msgstr ""
 
@@ -170,6 +172,10 @@ msgstr ""
 
 #: erpnext_anzahlungsrechnung/public/js/sales_order.js:221
 msgid "Creating Sales Invoice ..."
+msgstr ""
+
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/print_format/advance_invoice/advance_invoice.html:45
+msgid "Customer No."
 msgstr ""
 
 #: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:270
@@ -325,6 +331,10 @@ msgstr ""
 msgid "Es werden {0} % des Gesamtauftragswerts in Rechnung gestellt."
 msgstr ""
 
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/print_format/advance_invoice/advance_invoice.html:76
+msgid "Expected Delivery"
+msgstr ""
+
 #: erpnext_anzahlungsrechnung/scripts/sales_invoice.py:548
 msgid "Final Invoice Down Payment Reversal"
 msgstr ""
@@ -354,6 +364,11 @@ msgstr ""
 
 #: erpnext_anzahlungsrechnung/public/js/sales_order.js:232
 msgid "For Information Purposes Only"
+msgstr ""
+
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/print_format/advance_invoice/advance_invoice.html:101
+#, python-brace-format
+msgid "Fully cancels Advance Invoice {0} dated {1}"
 msgstr ""
 
 #. Label of the further_defaults_section (Section Break) field in DocType 'Down
@@ -439,6 +454,15 @@ msgstr ""
 msgid "Original final invoice {0} has no down payment neutralization journal."
 msgstr ""
 
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/print_format/advance_invoice/advance_invoice.html:70
+msgid "Our Tax ID"
+msgstr ""
+
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/print_format/advance_invoice/advance_invoice.html:176
+#, python-brace-format
+msgid "Payable by {0}."
+msgstr ""
+
 #. Label of the payment_date (Date) field in DocType 'Sales Invoice Down
 #. Payment'
 #: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/sales_invoice_down_payment/sales_invoice_down_payment.json:57
@@ -466,6 +490,15 @@ msgstr ""
 
 #: erpnext_anzahlungsrechnung/public/js/advance_invoice_dialog.js:53
 msgid "Percentage of the Sales Order net total to bill in advance."
+msgstr ""
+
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/print_format/advance_invoice/advance_invoice.html:188
+#, python-brace-format
+msgid "Please state the invoice number {0} with your payment. The advance payment will be deducted in the final invoice."
+msgstr ""
+
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/print_format/advance_invoice/advance_invoice.html:109
+msgid "Pos."
 msgstr ""
 
 #. Label of the received_down_payment_account (Link) field in DocType 'Company
@@ -711,9 +744,27 @@ msgstr ""
 msgid "XRECHNUNG"
 msgstr ""
 
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/print_format/advance_invoice/advance_invoice.html:58
+msgid "Your PO No."
+msgstr ""
+
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/print_format/advance_invoice/advance_invoice.html:64
+msgid "Your Tax ID"
+msgstr ""
+
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/print_format/advance_invoice/advance_invoice.html:154
+#, python-brace-format
+msgid "on {0}"
+msgstr ""
+
 #: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:517
 #, python-brace-format
 msgid "{0} % advance payment for Sales Order {1}"
+msgstr ""
+
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/print_format/advance_invoice/advance_invoice.html:181
+#, python-brace-format
+msgid "{0} discount for payment by {1}."
 msgstr ""
 
 #: erpnext_anzahlungsrechnung/public/js/sales_order.js:47
