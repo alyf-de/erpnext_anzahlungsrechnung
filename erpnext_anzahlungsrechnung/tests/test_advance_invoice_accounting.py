@@ -2,8 +2,6 @@
 Advance Invoice is received; another one releases it when a Sales Invoice
 consumes the payment."""
 
-from unittest.mock import patch
-
 import frappe
 from erpnext.accounts.doctype.journal_entry.journal_entry import make_reverse_journal_entry
 from erpnext.accounts.party import get_party_account
@@ -37,7 +35,6 @@ ADVANCE_ACCOUNT = "_Test Advance Invoice Advances - _TC2"
 CLEARING_ACCOUNT = "_Test Advance Invoice Clearing - _TC2"
 ADVANCES_19 = "_Test Advance Invoice Advances 19 % - _TC2"
 ADVANCES_7 = "_Test Advance Invoice Advances 7 % - _TC2"
-OLD_SOLUTION_BEFORE_CANCEL = "erpnext_anzahlungsrechnung.scripts.sales_invoice.before_cancel"
 
 
 def final_invoice(so, allocated=None, posting_date=None, qty=None):
@@ -271,9 +268,7 @@ class TestAdvanceVat(IntegrationTestCase):
 		receipt = receipt_entry(pe.name)
 		[release] = release_entries(receipt)
 
-		# The older solution of this app forbids cancelling any Sales Invoice.
-		with patch(OLD_SOLUTION_BEFORE_CANCEL):
-			si.cancel()
+		si.cancel()
 
 		self.assertEqual(frappe.db.get_value("Journal Entry", release.name, "docstatus"), 2)
 		self.assertEqual(receipt_entry(pe.name), receipt)
@@ -465,8 +460,7 @@ class TestAdvanceVat(IntegrationTestCase):
 		receipt = receipt_entry(pe.name)
 		self.assertEqual(balance([receipt, *[r.name for r in release_entries(receipt)]], VAT_ACCOUNT), 0)
 
-		with patch(OLD_SOLUTION_BEFORE_CANCEL):  # the older solution forbids every cancel
-			first.cancel()
+		first.cancel()
 
 		[release] = release_entries(receipt)
 		self.assertEqual(release.cheque_no, second.name)

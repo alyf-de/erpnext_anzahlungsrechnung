@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ERPNext Anzahlungsrechnung VERSION\n"
 "Report-Msgid-Bugs-To: support@alyf.de\n"
-"POT-Creation-Date: 2026-12-14 20:56+0053\n"
-"PO-Revision-Date: 2026-12-14 20:56+0053\n"
+"POT-Creation-Date: 2026-12-16 13:09+0053\n"
+"PO-Revision-Date: 2026-12-16 13:09+0053\n"
 "Last-Translator: support@alyf.de\n"
 "Language-Team: support@alyf.de\n"
 "MIME-Version: 1.0\n"
@@ -16,38 +16,39 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.18.0\n"
 
-#: erpnext_anzahlungsrechnung/scripts/sales_invoice.py:378
-#, python-brace-format
-msgid "- Position {0} ({1}): Remaining amount {2} | This invoice bills {3}"
-msgstr ""
-
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:181
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:210
 #, python-brace-format
 msgid "A Cancellation Invoice already exists against {0}: {1}"
 msgstr ""
 
-#: erpnext_anzahlungsrechnung/scripts/sales_invoice.py:235
-msgid "A partial return of a Final Invoice cannot update the Sales Order's billed amount. Either return the full invoice amount or deactivate <i>Update Billed Amount in Sales Order</i>."
-msgstr ""
-
-#. Label of the section_accounting (Section Break) field in DocType 'Down
-#. Payment Invoice'
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/down_payment_invoice/down_payment_invoice.json:113
-msgid "Accounting & Status"
-msgstr ""
-
-#: erpnext_anzahlungsrechnung/scripts/utils.py:21
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:320
 #, python-brace-format
-msgid "Additional discount on Grand Total is not allowed for {0} with invoice type {1}. Set Apply Additional Discount On to Net Total instead, or remove the discount."
+msgid "A Cancellation Invoice must cancel {0} in full: {1}."
+msgstr ""
+
+#: erpnext_anzahlungsrechnung/advance_invoice/payment_entry.py:99
+#, python-brace-format
+msgid "A payment for Advance Invoice {0} can only reference Sales Order {1}, no other order."
+msgstr ""
+
+#. Description of the 'Show Advance Invoiced in Sales Order List' (Check) field
+#. in DocType 'Advance Invoice Settings'
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:86
+msgid "Adds a column to the <b>Sales Order</b> list with a bar showing the share of the order total that was billed in advance."
 msgstr ""
 
 #. Name of a DocType
 #. Label of a Sidebar Item
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.json:773
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.json:784
 #: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/print_format/advance_invoice/advance_invoice.html:91
 #: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/sidebar/advance_invoices/advance_invoices.json:21
-#: erpnext_anzahlungsrechnung/public/js/sales_order_advance_invoice.js:15
+#: erpnext_anzahlungsrechnung/public/js/sales_order_advance_invoice.js:13
 msgid "Advance Invoice"
+msgstr ""
+
+#. Name of a DocType
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_account/advance_invoice_account.json:60
+msgid "Advance Invoice Account"
 msgstr ""
 
 #. Name of a DocType
@@ -57,18 +58,18 @@ msgstr ""
 
 #. Name of a DocType
 #. Label of a Sidebar Item
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:78
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:117
 #: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/sidebar/advance_invoices/advance_invoices.json:107
 msgid "Advance Invoice Settings"
 msgstr ""
 
-#: erpnext_anzahlungsrechnung/advance_invoice/payment_entry.py:77
+#: erpnext_anzahlungsrechnung/advance_invoice/payment_entry.py:86
 #, python-brace-format
 msgid "Advance Invoice {0} belongs to customer {1}, not to {2}."
 msgstr ""
 
 #: erpnext_anzahlungsrechnung/advance_invoice/bank_reconciliation.py:171
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:632
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:760
 #, python-brace-format
 msgid "Advance Invoice {0} has no outstanding amount."
 msgstr ""
@@ -78,9 +79,13 @@ msgstr ""
 msgid "Advance Invoice {0} is in {1}, the bank account in {2}."
 msgstr ""
 
-#: erpnext_anzahlungsrechnung/advance_invoice/payment_entry.py:71
+#: erpnext_anzahlungsrechnung/advance_invoice/payment_entry.py:80
 #, python-brace-format
 msgid "Advance Invoice {0} must be submitted and must not be a Cancellation or have one."
+msgstr ""
+
+#: erpnext_anzahlungsrechnung/public/js/sales_order_list.js:17
+msgid "Advance Invoiced"
 msgstr ""
 
 #. Label of a Desktop Icon
@@ -96,6 +101,11 @@ msgstr ""
 
 #: erpnext_anzahlungsrechnung/advance_invoice/bank_reconciliation.py:147
 msgid "Advance Invoices cannot be reconciled together with other vouchers."
+msgstr ""
+
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:350
+#, python-brace-format
+msgid "Advance Invoices cannot exceed the net total of Sales Order {0}. Already invoiced in advance: {1}, left: {2}."
 msgstr ""
 
 #: erpnext_anzahlungsrechnung/advance_invoice/einvoice.py:71
@@ -114,88 +124,84 @@ msgstr ""
 msgid "Advance payments deducted in this invoice:"
 msgstr ""
 
-#: erpnext_anzahlungsrechnung/scripts/sales_invoice.py:286
-msgid "All positions must be linked to a Sales Order."
+#. Description of the 'Advance Account' (Link) field in DocType 'Advance
+#. Invoice Account'
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_account/advance_invoice_account.json:34
+msgid "Advances received at this tax rate, net."
 msgstr ""
 
 #: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/print_format/sales_invoice_with_advance_payments/sales_invoice_with_advance_payments.html:211
 msgid "Amount Due"
 msgstr ""
 
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:216
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:248
 msgid "An Advance Invoice needs exactly one row in its Payment Schedule."
 msgstr ""
 
 #. Option for the 'E Invoice Profile' (Select) field in DocType 'Advance
 #. Invoice'
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.json:720
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.json:722
 msgid "BASIC"
 msgstr ""
 
-#: erpnext_anzahlungsrechnung/public/js/sales_order.js:155
-msgid "Bill This Share of Total Order (%)"
-msgstr ""
-
-#: erpnext_anzahlungsrechnung/public/js/sales_order.js:201
-#: erpnext_anzahlungsrechnung/scripts/sales_order.py:62
-msgid "Bill share (%) must be greater than 0 and less than 100."
+#: erpnext_anzahlungsrechnung/public/js/advance_invoice_dialog.js:37
+msgid "Bill"
 msgstr ""
 
 #. Label of the book_advance_vat (Check) field in DocType 'Advance Invoice
 #. Settings'
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:67
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:59
 msgid "Book VAT on Advance Payments"
+msgstr ""
+
+#. Label of the booking_method (Select) field in DocType 'Advance Invoice
+#. Settings'
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:97
+msgid "Booking Method"
 msgstr ""
 
 #. Description of the 'Book VAT on Advance Payments' (Check) field in DocType
 #. 'Advance Invoice Settings'
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:64
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:56
 msgid "Books the VAT of an <b>Advance Invoice</b> when its payment is received and releases it when a <b>Sales Invoice</b> consumes the payment. Recommended together with the <b>Company</b> settings \"Book Advance Payments in Separate Party Account\" (so the net advance sits on a liability account) and \"Reconciliation Takes Effect On\" = \"Oldest Of Invoice Or Advance\"."
 msgstr ""
 
 #. Label of the buyer_reference (Data) field in DocType 'Advance Invoice'
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.json:161
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.json:162
 msgid "Buyer Reference"
 msgstr ""
 
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/down_payment_invoice/down_payment_invoice.py:30
-#, python-brace-format
-msgid "Cancel Payment Entries linked to this down payment before cancelling: {0}"
-msgstr ""
-
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.js:78
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.js:73
 #: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/print_format/advance_invoice/advance_invoice.html:91
 msgid "Cancellation Invoice"
 msgstr ""
 
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:628
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:193
+#, python-brace-format
+msgid "Cannot create a Cancellation Invoice: {0} is deducted on Sales Invoice {1}."
+msgstr ""
+
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:756
 msgid "Cannot create a Payment Entry against a Cancellation Invoice."
 msgstr ""
 
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:147
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:164
 #, python-brace-format
 msgid "Cannot return a return. {0} is itself a Cancellation."
 msgstr ""
 
-#. Name of a DocType
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/company_down_payment_account/company_down_payment_account.json:58
-msgid "Company Down Payment Account"
+#. Label of the clearing_account (Link) field in DocType 'Advance Invoice
+#. Account'
+#. Option for the 'Booking Method' (Select) field in DocType 'Advance Invoice
+#. Settings'
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_account/advance_invoice_account.json:47
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:98
+msgid "Clearing Account"
 msgstr ""
 
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:268
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:330
 #, python-brace-format
 msgid "Company must match Sales Order {0}"
-msgstr ""
-
-#: erpnext_anzahlungsrechnung/scripts/utils.py:57
-#, python-brace-format
-msgid "Configure Down Payment Accounts on Company {0} for the following income accounts: {1}"
-msgstr ""
-
-#. Label of the section_connection (Section Break) field in DocType 'Down
-#. Payment Invoice'
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/down_payment_invoice/down_payment_invoice.json:49
-msgid "Connection & Linking"
 msgstr ""
 
 #: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/print_format/sales_invoice_with_advance_payments/sales_invoice_with_advance_payments.html:101
@@ -203,33 +209,19 @@ msgstr ""
 msgid "Corrects invoice {0}"
 msgstr ""
 
-#: erpnext_anzahlungsrechnung/public/js/sales_order.js:96
-msgid "Could not load Down Payment Invoices for this Sales Order (network or server error)."
-msgstr ""
-
-#: erpnext_anzahlungsrechnung/public/js/sales_order.js:72
-msgid "Could not load linked Down Payment Invoices. You need read permission on DocType Down Payment Invoice (ask an administrator), or the server rejected the request."
-msgstr ""
-
-#: erpnext_anzahlungsrechnung/public/js/sales_order.js:87
-#, python-brace-format
-msgid "Could not open the billing dialog: {0}"
-msgstr ""
-
 #: erpnext_anzahlungsrechnung/public/js/advance_invoice_dialog.js:24
 msgid "Create Advance Invoice"
 msgstr ""
 
-#: erpnext_anzahlungsrechnung/public/js/sales_order.js:121
-msgid "Create Down Payment Invoice"
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:334
+#, python-brace-format
+msgid "Currency must match Sales Order {0}"
 msgstr ""
 
-#: erpnext_anzahlungsrechnung/public/js/sales_order.js:220
-msgid "Creating Down Payment Invoice ..."
-msgstr ""
-
-#: erpnext_anzahlungsrechnung/public/js/sales_order.js:221
-msgid "Creating Sales Invoice ..."
+#. Option for the 'Booking Method' (Select) field in DocType 'Advance Invoice
+#. Settings'
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:98
+msgid "Customer Account"
 msgstr ""
 
 #: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/print_format/advance_invoice/advance_invoice.html:45
@@ -237,45 +229,21 @@ msgstr ""
 msgid "Customer No."
 msgstr ""
 
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:270
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:332
 #, python-brace-format
 msgid "Customer must match Sales Order {0}"
 msgstr ""
 
-#: erpnext_anzahlungsrechnung/scripts/sales_invoice.py:179
-#, python-brace-format
-msgid "Debit To Currency: {0}"
+#. Description of the 'Clearing Account' (Link) field in DocType 'Advance
+#. Invoice Account'
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_account/advance_invoice_account.json:43
+msgid "Debited with the gross amount received."
 msgstr ""
 
-#. Label of the default_position_description (Text Editor) field in DocType
-#. 'Down Payment Settings'
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/down_payment_settings/down_payment_settings.json:36
-msgid "Default Position Description"
-msgstr ""
-
-#. Label of the default_position_name (Data) field in DocType 'Down Payment
+#. Label of the default_percentage (Percent) field in DocType 'Advance Invoice
 #. Settings'
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/down_payment_settings/down_payment_settings.json:27
-msgid "Default Position Name"
-msgstr ""
-
-#. Label of the default_position_settings_section (Section Break) field in
-#. DocType 'Down Payment Settings'
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/down_payment_settings/down_payment_settings.json:19
-msgid "Default Position Settings"
-msgstr ""
-
-#. Description of the 'Default Position Description' (Text Editor) field in
-#. DocType 'Down Payment Settings'
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/down_payment_settings/down_payment_settings.json:32
-#, python-format
-msgid "Default for <i>Position Description</i> (print / PDF). Rich text and Jinja allowed; same <code>doc</code> as above. Example: <code>Anzahlung ({{ doc.down_payment_percentage }} % of order {{ doc.sales_order }})</code>."
-msgstr ""
-
-#. Description of the 'Default Position Name' (Data) field in DocType 'Down
-#. Payment Settings'
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/down_payment_settings/down_payment_settings.json:23
-msgid "Default for <i>Position Name</i> on the new invoice. Plain text or Jinja (context: <code>doc</code> = draft <b>Down Payment Invoice</b>). Example: <code>Anzahlungsrechnung</code> or <code>{{ doc.sales_order }}</code>."
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:65
+msgid "Default Percentage"
 msgstr ""
 
 #. Label of the discount_percentage (Percent) field in DocType 'Advance Invoice
@@ -284,145 +252,46 @@ msgstr ""
 msgid "Discount (%) on Price List Rate"
 msgstr ""
 
-#: erpnext_anzahlungsrechnung/scripts/sales_order.py:196
-msgid "Down Payment"
-msgstr ""
-
-#. Label of the down_payment_amount (Currency) field in DocType 'Down Payment
-#. Invoice'
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/down_payment_invoice/down_payment_invoice.json:100
-msgid "Down Payment Amount"
-msgstr ""
-
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/down_payment_invoice/down_payment_invoice.py:123
-msgid "Down Payment Amount and Down Payment Percentage do not match the Sales Order total."
-msgstr ""
-
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/down_payment_invoice/down_payment_invoice.py:112
-msgid "Down Payment Amount must be greater than zero."
-msgstr ""
-
-#. Name of a DocType
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/down_payment_invoice/down_payment_invoice.json:212
-#: erpnext_anzahlungsrechnung/public/js/sales_order.js:242
-msgid "Down Payment Invoice"
-msgstr ""
-
-#. Label of the down_payment_percentage (Percent) field in DocType 'Down
-#. Payment Invoice'
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/down_payment_invoice/down_payment_invoice.json:107
-msgid "Down Payment Percentage"
-msgstr ""
-
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/down_payment_invoice/down_payment_invoice.py:126
-msgid "Down Payment Percentage must be less than 100."
-msgstr ""
-
-#. Name of a DocType
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/down_payment_settings/down_payment_settings.json:59
-msgid "Down Payment Settings"
-msgstr ""
-
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/down_payment_invoice/down_payment_invoice_accounting.py:364
-#, python-brace-format
-msgid "Down payment invoice {0} must be submitted."
-msgstr ""
-
-#: erpnext_anzahlungsrechnung/scripts/payment_entry.py:77
-#, python-brace-format
-msgid "Down payment receipt clearing for {0} ({1})"
-msgstr ""
-
-#: erpnext_anzahlungsrechnung/scripts/payment_entry.py:68
-#, python-brace-format
-msgid "Down payment receipt clearing journal does not balance (debit {0}, credit {1})."
-msgstr ""
-
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.js:93
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.js:94
 msgid "Download eInvoice"
 msgstr ""
 
 #. Description of the 'Credit Days' (Int) field in DocType 'Advance Invoice
 #. Settings'
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:51
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:43
 msgid "Due date = posting date plus these days, unless the Sales Order's payment schedule or payment terms template sets it."
-msgstr ""
-
-#: erpnext_anzahlungsrechnung/scripts/sales_invoice.py:62
-msgid "Due to regulatory requirements, you cannot cancel an invoice. Alternatively you can create a return invoice."
-msgstr ""
-
-#: erpnext_anzahlungsrechnung/scripts/company.py:12
-#, python-brace-format
-msgid "Duplicate income account {0} in Down Payment Accounts."
 msgstr ""
 
 #. Label of the section_einvoice (Section Break) field in DocType 'Advance
 #. Invoice'
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.json:714
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.json:716
 msgid "E Invoice"
 msgstr ""
 
 #. Label of the einvoice_is_correct (Check) field in DocType 'Advance Invoice'
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.json:728
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.json:730
 msgid "E Invoice Is Correct"
 msgstr ""
 
 #. Label of the einvoice_profile (Select) field in DocType 'Advance Invoice'
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.json:719
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.json:721
 msgid "E Invoice Profile"
 msgstr ""
 
 #. Option for the 'E Invoice Profile' (Select) field in DocType 'Advance
 #. Invoice'
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.json:720
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.json:722
 msgid "EN 16931"
 msgstr ""
 
 #. Option for the 'E Invoice Profile' (Select) field in DocType 'Advance
 #. Invoice'
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.json:720
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.json:722
 msgid "EXTENDED"
-msgstr ""
-
-#: erpnext_anzahlungsrechnung/scripts/sales_order.py:201
-#, python-brace-format, python-format
-msgid "Es werden {0} % des Gesamtauftragswerts in Rechnung gestellt."
 msgstr ""
 
 #: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/print_format/advance_invoice/advance_invoice.html:76
 msgid "Expected Delivery"
-msgstr ""
-
-#: erpnext_anzahlungsrechnung/scripts/sales_invoice.py:548
-msgid "Final Invoice Down Payment Reversal"
-msgstr ""
-
-#: erpnext_anzahlungsrechnung/scripts/sales_invoice.py:292
-msgid "Final Invoices can only process a single Sales Order."
-msgstr ""
-
-#: erpnext_anzahlungsrechnung/scripts/sales_invoice.py:541
-msgid "Final invoice down payment credit note journal does not balance."
-msgstr ""
-
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/down_payment_invoice/down_payment_invoice_accounting.py:377
-#, python-brace-format
-msgid "Final invoice down payment neutralization does not balance for {0}."
-msgstr ""
-
-#: erpnext_anzahlungsrechnung/scripts/sales_invoice.py:547
-#, python-brace-format
-msgid "Final invoice down payment reversal for {0}"
-msgstr ""
-
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/down_payment_invoice/down_payment_invoice_accounting.py:384
-#, python-brace-format
-msgid "Final invoice neutralization for down payment {0} ({1})"
-msgstr ""
-
-#: erpnext_anzahlungsrechnung/public/js/sales_order.js:232
-msgid "For Information Purposes Only"
 msgstr ""
 
 #: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/print_format/advance_invoice/advance_invoice.html:101
@@ -430,81 +299,47 @@ msgstr ""
 msgid "Fully cancels Advance Invoice {0} dated {1}"
 msgstr ""
 
-#. Label of the further_defaults_section (Section Break) field in DocType 'Down
-#. Payment Settings'
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/down_payment_settings/down_payment_settings.json:42
-msgid "Further Defaults"
-msgstr ""
-
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.js:122
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.js:153
 msgid "Get Items from Sales Order"
 msgstr ""
 
-#: erpnext_anzahlungsrechnung/scripts/sales_invoice.py:326
-#, python-brace-format
-msgid "Income account on invoice row {0} ({1}) does not match Sales Order row {2} (expected {3}, got {4})."
-msgstr ""
-
-#: erpnext_anzahlungsrechnung/scripts/sales_invoice.py:206
-#, python-brace-format
-msgid "Invalid invoice type: {0}"
+#. Description of the 'Booking Method' (Select) field in DocType 'Advance
+#. Invoice Settings'
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:94
+msgid "How a payment is booked from now on; an advance that is already booked is released the way it was booked.<br><b>Customer Account</b>: the VAT is moved from the customer's account to the tax account.<br><b>Clearing Account</b> (DATEV variant 2a): the customer's account stays as it is; the clearing account is debited with the amount received, the tax account and an advance account per tax account are credited."
 msgstr ""
 
 #: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/print_format/sales_invoice_with_advance_payments/sales_invoice_with_advance_payments.html:92
 msgid "Invoice Correction"
 msgstr ""
 
-#. Label of the invoice_file (Attach) field in DocType 'Down Payment Invoice'
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/down_payment_invoice/down_payment_invoice.json:200
-msgid "Invoice File"
-msgstr ""
-
-#: erpnext_anzahlungsrechnung/public/js/sales_order.js:143
-msgid "Invoice portion (%)"
-msgstr ""
-
-#: erpnext_anzahlungsrechnung/scripts/sales_order.py:74
-msgid "Invoice portion from the payment plan must be greater than 0 and less than 100."
-msgstr ""
-
 #. Label of the is_return (Check) field in DocType 'Advance Invoice'
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.json:237
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.json:238
 msgid "Is Return (Cancellation)"
 msgstr ""
 
-#. Description of the 'Position Description' (Code) field in DocType 'Advance
-#. Invoice Settings'
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:32
-msgid "Leave empty for a default text in the language of the <b>Sales Order</b>. Placeholders: <code>{percentage}</code>, <code>{sales_order}</code>, <code>{order_date}</code>, <code>{po_no}</code>. For other languages, add a <b>Translation</b> of this text."
-msgstr ""
-
-#. Description of the 'Position Name' (Data) field in DocType 'Advance Invoice
+#. Description of the 'Item Name' (Data) field in DocType 'Advance Invoice
 #. Settings'
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:26
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:68
+#, python-brace-format
 msgid "Leave empty for \"Advance Payment\" in the language of the <b>Sales Order</b>. Placeholders: <code>{percentage}</code>, <code>{sales_order}</code>, <code>{order_date}</code>, <code>{po_no}</code>. For other languages, add a <b>Translation</b> of this text."
 msgstr ""
 
-#: erpnext_anzahlungsrechnung/scripts/sales_invoice.py:96
+#. Description of the 'Description' (Small Text) field in DocType 'Advance
+#. Invoice Settings'
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:74
 #, python-brace-format
-msgid "Missing Company Down Payment Account row for income account {0}."
+msgid "Leave empty for a default text in the language of the <b>Sales Order</b>. Placeholders: <code>{percentage}</code>, <code>{sales_order}</code>, <code>{order_date}</code>, <code>{po_no}</code>. For other languages, add a <b>Translation</b> of this text."
 msgstr ""
 
-#: erpnext_anzahlungsrechnung/public/js/sales_order.js:237
-msgid "No Down Payment Invoices linked to this Sales Order."
+#. Description of the 'Accounts' (Table) field in DocType 'Advance Invoice
+#. Settings'
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:102
+msgid "One row per tax account used on <b>Advance Invoices</b>. A payment whose tax account is missing here cannot be submitted."
 msgstr ""
 
-#: erpnext_anzahlungsrechnung/scripts/sales_invoice.py:241
-msgid "Note: You need to pay back possible advance payments."
-msgstr ""
-
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/down_payment_invoice/down_payment_invoice.py:45
-msgid "Only draft Down Payment Invoices can be refreshed."
-msgstr ""
-
-#. Description of the 'Payment Date' (Date) field in DocType 'Sales Invoice
-#. Down Payment'
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/sales_invoice_down_payment/sales_invoice_down_payment.json:54
-msgid "Only the first payment is considered here (if several payments were received)."
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:551
+msgid "Only a submitted Advance Invoice that is not a Cancellation can be closed."
 msgstr ""
 
 #: erpnext_anzahlungsrechnung/public/js/advance_invoice_dialog.js:31
@@ -512,14 +347,13 @@ msgstr ""
 msgid "Order total {0}, already invoiced in advance {1}, already received {2}"
 msgstr ""
 
-#: erpnext_anzahlungsrechnung/scripts/sales_invoice.py:530
-#, python-brace-format
-msgid "Original final invoice {0} has no down payment neutralization journal."
-msgstr ""
-
 #: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/print_format/advance_invoice/advance_invoice.html:70
 #: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/print_format/sales_invoice_with_advance_payments/sales_invoice_with_advance_payments.html:71
 msgid "Our Tax ID"
+msgstr ""
+
+#: erpnext_anzahlungsrechnung/advance_invoice/payment_entry.py:120
+msgid "Overpayment"
 msgstr ""
 
 #: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/print_format/advance_invoice/advance_invoice.html:177
@@ -528,24 +362,13 @@ msgstr ""
 msgid "Payable by {0}."
 msgstr ""
 
-#. Label of the payment_date (Date) field in DocType 'Sales Invoice Down
-#. Payment'
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/sales_invoice_down_payment/sales_invoice_down_payment.json:57
-msgid "Payment Date"
-msgstr ""
-
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/down_payment_invoice/down_payment_invoice_accounting.py:213
-#, python-brace-format
-msgid "Payment against Sales Order {0} exceeds remaining down payment clearing capacity."
-msgstr ""
-
 #. Label of the percentage_line_section (Section Break) field in DocType
 #. 'Advance Invoice Settings'
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:23
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:28
 msgid "Percentage Line"
 msgstr ""
 
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:457
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:577
 msgid "Percentage must be between 0 and 100."
 msgstr ""
 
@@ -571,260 +394,132 @@ msgstr ""
 msgid "Pos."
 msgstr ""
 
-#. Label of the received_down_payment_account (Link) field in DocType 'Company
-#. Down Payment Account'
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/company_down_payment_account/company_down_payment_account.json:28
-msgid "Received Down Payment Account"
+#. Description of the 'Default Percentage' (Percent) field in DocType 'Advance
+#. Invoice Settings'
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:62
+msgid "Prefills the dialog for the first <b>Advance Invoice</b> of a <b>Sales Order</b>. Not used when the payment terms of the order split the amount: then each row of the payment schedule sets the percentage."
 msgstr ""
 
-#: erpnext_anzahlungsrechnung/advance_invoice/accounting.py:153
+#: erpnext_anzahlungsrechnung/advance_invoice/accounting.py:159
 #, python-brace-format
 msgid "Release of the VAT on advance payment {0} for Advance Invoice {1}, consumed by {2} {3}"
 msgstr ""
 
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.js:128
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.js:161
 msgid "Replace the items of this draft?"
 msgstr ""
 
-#: erpnext_anzahlungsrechnung/scripts/utils.py:30
-msgid "Requested Payments Account"
-msgstr ""
-
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice_list.js:27
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice_list.js:30
 msgctxt "Advance Invoice"
 msgid "Return"
 msgstr ""
 
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:140
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:158
 msgid "Return Against is required when Is Return is set."
 msgstr ""
 
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:144
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:162
 #, python-brace-format
 msgid "Return Against {0} must be submitted."
 msgstr ""
 
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice_list.js:28
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice_list.js:31
 msgctxt "Advance Invoice"
 msgid "Return Issued"
 msgstr ""
 
-#: erpnext_anzahlungsrechnung/scripts/sales_invoice.py:521
-msgid "Return invoice must reference the original invoice."
-msgstr ""
-
-#: erpnext_anzahlungsrechnung/scripts/sales_order.py:30
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.py:62
 #, python-brace-format
-msgid "Row {0}: Income Account could not be resolved for item {1} (company {2}). Check item defaults, item group / brand defaults, or company default income account."
+msgid "Row {0}: account {1} does not belong to company {2}."
 msgstr ""
 
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:161
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:177
 #, python-brace-format
 msgid "Row {0}: quantity must be negative on a Cancellation Invoice."
 msgstr ""
 
-#: erpnext_anzahlungsrechnung/scripts/sales_invoice.py:177
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.py:57
 #, python-brace-format
-msgid "Sales Invoice Currency: {0}"
+msgid "Row {0}: tax account {1} is listed more than once."
 msgstr ""
 
-#. Name of a DocType
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/sales_invoice_down_payment/sales_invoice_down_payment.json:76
-msgid "Sales Invoice Down Payment"
-msgstr ""
-
-#: erpnext_anzahlungsrechnung/scripts/sales_invoice.py:175
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:542
 #, python-brace-format
-msgid "Sales Order Currency: {0}"
+msgid "Sales Order {0} is fully billed."
 msgstr ""
 
-#: erpnext_anzahlungsrechnung/scripts/sales_invoice.py:310
+#: erpnext_anzahlungsrechnung/advance_invoice/accounting.py:244
 #, python-brace-format
-msgid "Sales Order Item {0} not found."
+msgid "Set the advance account and the clearing account for tax account {0} in Advance Invoice Settings to book this payment."
 msgstr ""
 
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/down_payment_invoice/down_payment_invoice.py:145
-msgid "Sales Order is required."
+#. Label of the show_advance_in_sales_order_list (Check) field in DocType
+#. 'Advance Invoice Settings'
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:89
+msgid "Show Advance Invoiced in Sales Order List"
 msgstr ""
 
-#: erpnext_anzahlungsrechnung/scripts/sales_order.py:46
-msgid "Sales Order must be submitted."
-msgstr ""
-
-#: erpnext_anzahlungsrechnung/scripts/sales_invoice.py:314
-#, python-brace-format
-msgid "Sales Order row {0} has no Income Account. Save the Sales Order after upgrading the app, or set Item Default for company {1}."
-msgstr ""
-
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:448
-#, python-brace-format
-msgid "Sales Order {0} is billed with Down Payment Invoices, not Advance Invoices."
-msgstr ""
-
-#: erpnext_anzahlungsrechnung/public/js/sales_order.js:205
-#: erpnext_anzahlungsrechnung/scripts/sales_order.py:65
-msgid "Select a payment plan row (invoice portion)."
-msgstr ""
-
-#: erpnext_anzahlungsrechnung/scripts/sales_order.py:88
-#, python-brace-format
-msgid "Set Default Letter Head on Company {0}."
-msgstr ""
-
-#: erpnext_anzahlungsrechnung/public/js/sales_order.js:136
-msgid "Set Share Manually"
-msgstr ""
-
-#: erpnext_anzahlungsrechnung/scripts/sales_invoice.py:116
-#, python-brace-format
-msgid "Set Tax Account on Company Down Payment Account for income account {0}."
-msgstr ""
-
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/down_payment_invoice/down_payment_invoice_accounting.py:79
-#, python-brace-format
-msgid "Set Tax Account on Company Down Payment Account for tax rate {0}%."
-msgstr ""
-
-#: erpnext_anzahlungsrechnung/scripts/utils.py:30
-#, python-brace-format
-msgid "Set {0} on Company {1}."
-msgstr ""
-
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/down_payment_invoice/down_payment_invoice.py:143
-msgid "Submit the Down Payment Invoice before creating a payment."
-msgstr ""
-
-#: erpnext_anzahlungsrechnung/scripts/sales_invoice.py:123
-#, python-brace-format
-msgid "Tax account {0} does not match Company Down Payment Account mapping for income account {1} (expected {2})."
-msgstr ""
-
-#: erpnext_anzahlungsrechnung/scripts/sales_invoice.py:218
-#, python-brace-format
-msgid "The Invoice Type ({0}) of the Sales Order {1} does not match the Invoice Type of the Invoice."
-msgstr ""
-
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/down_payment_invoice/down_payment_invoice.py:74
-#, python-brace-format
-msgid "The Invoice Type ({0}) of the Sales Order {1} does not match the down payment flow (expected Down Payment Invoice)."
-msgstr ""
-
-#: erpnext_anzahlungsrechnung/scripts/sales_invoice.py:226
-msgid "The Invoice Type of the Return must match the Invoice Type of the original Invoice."
-msgstr ""
-
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/down_payment_invoice/down_payment_invoice.py:84
-#, python-brace-format
-msgid "The Sales Order {0} is billed."
-msgstr ""
-
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/down_payment_invoice/down_payment_invoice.py:80
-#, python-brace-format
-msgid "The Sales Order {0} is not submitted."
-msgstr ""
-
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/down_payment_invoice/down_payment_invoice.py:102
-#, python-brace-format
-msgid "The Total Sales Order Amount {0} is outdated. The current Sales Order's total is {1}. Please refresh the down payment invoice with the button on top of the form."
-msgstr ""
-
-#: erpnext_anzahlungsrechnung/scripts/sales_invoice.py:153
-#, python-brace-format
-msgid "The currency of the Income Account {0} does not match the currency of the Sales Invoice."
-msgstr ""
-
-#: erpnext_anzahlungsrechnung/scripts/sales_invoice.py:172
-msgid "The currency of the Sales Invoice must be the same as the currency of the Sales Order and the Debit To Currency."
-msgstr ""
-
-#: erpnext_anzahlungsrechnung/scripts/sales_invoice.py:161
-#, python-brace-format
-msgid "The currency of the Tax Row {0} does not match the currency of the Sales Invoice."
-msgstr ""
-
-#: erpnext_anzahlungsrechnung/advance_invoice/sales_invoice.py:135
+#: erpnext_anzahlungsrechnung/advance_invoice/sales_invoice.py:172
 msgid "The following Advance Invoices are not fully paid. This invoice deducts only payments received:"
 msgstr ""
 
-#: erpnext_anzahlungsrechnung/scripts/sales_invoice.py:374
-msgid "The following Sales Order positions are not fully billed and must be included in the Final Invoice:"
-msgstr ""
-
-#: erpnext_anzahlungsrechnung/scripts/sales_order.py:71
-msgid "The last payment plan row is reserved for the Final Invoice."
-msgstr ""
-
-#: erpnext_anzahlungsrechnung/advance_invoice/payment_entry.py:83
+#: erpnext_anzahlungsrechnung/advance_invoice/payment_entry.py:92
 #, python-brace-format
 msgid "The payment must reference Sales Order {0} of Advance Invoice {1}."
 msgstr ""
 
-#: erpnext_anzahlungsrechnung/scripts/sales_order.py:69
-msgid "The payment plan row does not belong to this Sales Order."
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:255
+msgid "The payment term of an Advance Invoice cannot grant an early-payment discount. Grant the discount on the final invoice."
 msgstr ""
 
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:281
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:367
 #, python-brace-format
 msgid "The receivable account of customer {0} is in {1}, the Advance Invoice in {2}. Advance Invoices need both in the same currency."
 msgstr ""
 
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/down_payment_invoice/down_payment_invoice.py:90
+#. Description of the 'Tax Account' (Link) field in DocType 'Advance Invoice
+#. Account'
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_account/advance_invoice_account.json:25
+msgid "The tax account of the Advance Invoice."
+msgstr ""
+
+#: erpnext_anzahlungsrechnung/advance_invoice/payment_entry.py:118
 #, python-brace-format
-msgid "The requested down payment amount ({0}) is greater than the outstanding amount ({1}) of the Sales Order {2}."
+msgid "This payment is {0} more than what is outstanding on Advance Invoice {1}. The final invoice will state the whole payment as received on {1}, with VAT at its rates. If the surplus does not belong to it, record it as a separate Payment Entry."
 msgstr ""
 
-#: erpnext_anzahlungsrechnung/scripts/sales_invoice.py:525
-msgid "This reversal only applies when the original invoice is a Final Invoice."
-msgstr ""
-
-#. Label of the total_sales_order_amount (Currency) field in DocType 'Down
-#. Payment Invoice'
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/down_payment_invoice/down_payment_invoice.json:89
-msgid "Total Sales Order Amount"
-msgstr ""
-
-#: erpnext_anzahlungsrechnung/advance_invoice/sales_invoice.py:140
+#: erpnext_anzahlungsrechnung/advance_invoice/sales_invoice.py:179
 msgid "Unpaid Advance Invoice"
 msgstr ""
 
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/down_payment_invoice/down_payment_invoice.js:57
-msgid "Updating from Sales Order..."
-msgstr ""
-
-#: erpnext_anzahlungsrechnung/scripts/sales_order.py:48
-msgid "Use the standard Sales Invoice action for this order."
+#: erpnext_anzahlungsrechnung/advance_invoice/sales_invoice.py:177
+msgid "Unpaid Advance Invoices are closed once the Sales Order is fully billed. One without any payment can get a Cancellation Invoice instead."
 msgstr ""
 
 #. Description of the 'Percentage Line' (Section Break) field in DocType
 #. 'Advance Invoice Settings'
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:20
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:25
 msgid "Used for the lines of an <b>Advance Invoice</b> created as a percentage of a <b>Sales Order</b>."
 msgstr ""
 
-#. Description of the 'Default Position Settings' (Section Break) field in
-#. DocType 'Down Payment Settings'
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/down_payment_settings/down_payment_settings.json:16
-msgid "Used when a <b>Down Payment Invoice</b> is created from a <b>Sales Order</b> (partial bill). Fills <i>Position Name</i> and <i>Position Description</i> on the new invoice. Optional Jinja: <code>{{ doc.fieldname }}</code> where <code>doc</code> is the draft <b>Down Payment Invoice</b> (e.g. <code>sales_order</code>, <code>down_payment_percentage</code>, <code>down_payment_amount</code>, <code>customer</code>, <code>company</code>)."
-msgstr ""
-
-#: erpnext_anzahlungsrechnung/advance_invoice/accounting.py:108
+#: erpnext_anzahlungsrechnung/advance_invoice/accounting.py:117
 #, python-brace-format
 msgid "VAT on advance payment {0} for Advance Invoice {1}"
 msgstr ""
 
 #. Label of the validation_errors (Text) field in DocType 'Advance Invoice'
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.json:737
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.json:739
 msgid "Validation Errors"
 msgstr ""
 
 #. Label of the validation_warnings (Text) field in DocType 'Advance Invoice'
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.json:746
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.json:748
 msgid "Validation Warnings"
 msgstr ""
 
 #. Option for the 'E Invoice Profile' (Select) field in DocType 'Advance
 #. Invoice'
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.json:720
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.json:722
 msgid "XRECHNUNG"
 msgstr ""
 
@@ -849,7 +544,7 @@ msgstr ""
 msgid "on {0}"
 msgstr ""
 
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:523
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:652
 #, python-brace-format
 msgid "{0} % advance payment for Sales Order {1}"
 msgstr ""
@@ -860,77 +555,23 @@ msgstr ""
 msgid "{0} discount for payment by {1}."
 msgstr ""
 
-#: erpnext_anzahlungsrechnung/public/js/sales_order.js:47
-#, python-brace-format
-msgid "{0} months"
-msgstr ""
-
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:153
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:169
 #, python-brace-format
 msgid "{0} must match {1} on {2}."
-msgstr ""
-
-#: erpnext_anzahlungsrechnung/advance_invoice/sales_invoice.py:129
-#, python-brace-format
-msgid "{0}: {1}, outstanding {2}"
-msgstr ""
-
-msgid "Default Percentage"
-msgstr ""
-
-msgid "{0}: only the placeholders {1} are possible."
-msgstr ""
-
-#. Description of the 'Show Advance Invoiced in Sales Order List' (Check) field
-#. in DocType 'Advance Invoice Settings'
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:84
-msgid "Adds a column to the <b>Sales Order</b> list with a bar showing the share of the order total that was billed in advance."
-msgstr ""
-
-#: erpnext_anzahlungsrechnung/public/js/sales_order_list.js:17
-msgid "Advance Invoiced"
-msgstr ""
-
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:304
-#, python-brace-format
-msgid "Advance Invoices cannot exceed the net total of Sales Order {0}. Already invoiced in advance: {1}, left: {2}."
-msgstr ""
-
-#: erpnext_anzahlungsrechnung/public/js/advance_invoice_dialog.js:37
-msgid "Bill"
-msgstr ""
-
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:173
-#, python-brace-format
-msgid "Cannot create a Cancellation Invoice: {0} is deducted on Sales Invoice {1}."
-msgstr ""
-
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:288
-#, python-brace-format
-msgid "Currency must match Sales Order {0}"
-msgstr ""
-
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:500
-msgid "Only a submitted Advance Invoice that is not a Cancellation can be closed."
-msgstr ""
-
-#. Description of the 'Default Percentage' (Percent) field in DocType 'Advance
-#. Invoice Settings'
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:60
-msgid "Prefills the dialog for the first <b>Advance Invoice</b> of a <b>Sales Order</b>. Not used when the payment terms of the order split the amount: then each row of the payment schedule sets the percentage."
-msgstr ""
-
-#. Label of the show_advance_in_sales_order_list (Check) field in DocType
-#. 'Advance Invoice Settings'
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:87
-msgid "Show Advance Invoiced in Sales Order List"
-msgstr ""
-
-#: erpnext_anzahlungsrechnung/advance_invoice/sales_invoice.py:159
-msgid "Unpaid Advance Invoices are closed once the Sales Order is fully billed. One without any payment can get a Cancellation Invoice instead."
 msgstr ""
 
 #: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.js:114
 #, python-brace-format
 msgid "{0} was paid on this Advance Invoice. The Cancellation Invoice does not refund it: the payment stays an advance on Sales Order {1}, to be refunded or deducted on the final invoice. Create the Cancellation Invoice?"
 msgstr ""
+
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.py:43
+#, python-brace-format
+msgid "{0}: only the placeholders {1} are possible."
+msgstr ""
+
+#: erpnext_anzahlungsrechnung/advance_invoice/sales_invoice.py:166
+#, python-brace-format
+msgid "{0}: {1}, outstanding {2}"
+msgstr ""
+

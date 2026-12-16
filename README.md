@@ -84,6 +84,18 @@ bench install-app erpnext_anzahlungsrechnung
 
 Optional apps: [eu_einvoice](https://github.com/alyf-de/eu_einvoice) for the e-invoice, [banking](https://github.com/alyf-de/banking) for matching bank transactions.
 
+### Upgrading from the Down Payment Invoice version
+
+Earlier versions of this app billed advances with a **Down Payment Invoice**. This version removes that solution and does not convert existing documents. The old version stays available, unmaintained, on the branch `version-16-legacy`.
+
+On `bench migrate` a patch removes the DocTypes **Down Payment Invoice**, **Down Payment Settings**, **Sales Invoice Down Payment** and **Company Down Payment Account**, the print format of the Down Payment Invoice and the old custom fields (e.g. _Invoice Type_ on **Sales Order** and **Sales Invoice**). Database tables, **Journal Entries**, **Payment Entries** and **Sales Invoices** are kept. The old **Sales Invoice** print format is kept too, but no longer lists down payments or the tax rate of an item: check the print formats you use for Sales Invoices.
+
+On a site that holds submitted or cancelled Down Payment Invoices the migration stops and changes nothing. Either switch the app to `version-16-legacy` and migrate again, or move to this version:
+
+1. Still on the old version, bill every **Sales Order** that has Down Payment Invoices with its final invoice. Journal Entries of an outstanding Down Payment Invoice are not reversed any more afterwards.
+2. Keep the PDFs of the Down Payment Invoices; they can no longer be opened or printed afterwards.
+3. Run `bench --site [site] set-config remove_down_payment_invoices 1` and migrate again.
+
 ### Contributing
 
 This app uses `pre-commit` for code formatting and linting. Please [install pre-commit](https://pre-commit.com/#installation) and enable it for this repository:
