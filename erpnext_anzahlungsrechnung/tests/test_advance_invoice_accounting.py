@@ -410,6 +410,38 @@ class TestAdvanceVat(IntegrationTestCase):
 		self.assertEqual(balance([release.name], USD_RECEIVABLE, USD_CUSTOMER), -85.55)
 		self.assertEqual(balance([release.name], VAT_ACCOUNT), 85.55)
 
+	def test_vat_that_rounds_to_nothing_in_company_currency_is_left_out(self):
+		so = make_order(
+			items=[
+				{"item_code": ITEM, "qty": 1, "rate": 2000},
+				{"item_code": ITEM_2, "qty": 1, "rate": 0.3, "item_tax_template": make_item_tax_template()},
+			],
+			taxes=(VAT_19, {**VAT_19, "account_head": VAT_7_ACCOUNT, "rate": 0}),
+			customer=USD_CUSTOMER,
+			currency="USD",
+			conversion_rate=0.2,
+		)
+		pe = make_payment_entry(submitted_advance_invoice(so).name)  # VAT 190 USD and 0.01 USD
+		pe.source_exchange_rate = 0.2
+		pe.insert()
+		pe.submit()
+
+		receipt = receipt_entry(pe.name)
+
+		self.assertEqual(balance([receipt], VAT_ACCOUNT), -38)
+		self.assertEqual(balance([receipt], VAT_7_ACCOUNT), 0)
+
+	def test_release_that_rounds_to_nothing_in_company_currency_is_not_booked(self):
+		so = make_order(1000, customer=USD_CUSTOMER, currency="USD", conversion_rate=0.2)
+		pe = make_payment_entry(submitted_advance_invoice(so).name)  # 595 USD incl. 95 VAT
+		pe.source_exchange_rate = 0.2
+		pe.insert()
+		pe.submit()
+
+		final_invoice(so, allocated=0.05)  # VAT share 0.01 USD = 0.002 in company currency
+
+		self.assertFalse(release_entries(receipt_entry(pe.name)))
+
 	def test_setting_switched_on_later_books_nothing_for_earlier_payments(self):
 		frappe.db.set_single_value("Advance Invoice Settings", "book_advance_vat", 0)
 		so = make_order(1000)

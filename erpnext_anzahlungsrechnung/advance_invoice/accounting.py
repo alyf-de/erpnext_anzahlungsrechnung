@@ -109,11 +109,15 @@ def sync_vat_entries(payment_entry_name: str, create_receipt: bool = False):
 		get_receipt_lines = (
 			get_clearing_lines if settings.booking_method == "Clearing Account" else get_party_lines
 		)
+		lines = without_zero_lines(get_receipt_lines(pe, vat_rows, precision), precision)
+		if not lines:
+			return
+
 		receipt = make_entry(
 			pe,
 			pe.posting_date,
 			pe.name,
-			get_receipt_lines(pe, vat_rows, precision),
+			lines,
 			_("VAT on advance payment {0} for Advance Invoice {1}").format(pe.name, title),
 		).name
 
@@ -123,7 +127,9 @@ def sync_vat_entries(payment_entry_name: str, create_receipt: bool = False):
 	releases = get_release_entries(receipt)
 	missing = {}
 	for (doctype, name), allocated in get_consumed(pe).items():
-		lines = get_release_lines(pe, receipt_lines, allocated / gross, precision)
+		lines = without_zero_lines(
+			get_release_lines(pe, receipt_lines, allocated / gross, precision), precision
+		)
 		if not lines:
 			continue
 		total_debit = sum(
@@ -288,6 +294,20 @@ def get_release_lines(pe, receipt_lines: list, share: float, precision: int) -> 
 		)
 		for line, amount, rate in zip(receipt_lines, amounts, rates, strict=True)
 		if amount
+	]
+
+
+def without_zero_lines(lines: list[dict], precision: int) -> list[dict]:
+	"""A few cents in another currency can round to nothing in company currency,
+	and the Journal Entry refuses a line without debit and credit."""
+	return [
+		line
+		for line in lines
+		if flt(
+			(line.get("debit_in_account_currency", 0) + line.get("credit_in_account_currency", 0))
+			* line["exchange_rate"],
+			precision,
+		)
 	]
 
 
