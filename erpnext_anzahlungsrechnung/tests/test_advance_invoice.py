@@ -96,6 +96,19 @@ def ensure_masters():
 		usd_customer.default_currency = "USD"
 		usd_customer.append("accounts", {"company": COMPANY, "account": USD_RECEIVABLE})
 		usd_customer.save()
+	# A rate of our own: without one ERPNext asks a web service for today's rate.
+	if not frappe.db.exists("Currency Exchange", {"from_currency": "USD", "to_currency": "EUR"}):
+		frappe.get_doc(
+			{
+				"doctype": "Currency Exchange",
+				"date": "2020-01-01",
+				"from_currency": "USD",
+				"to_currency": "EUR",
+				"exchange_rate": 0.9,
+				"for_buying": 1,
+				"for_selling": 1,
+			}
+		).insert()
 
 
 def make_order(
