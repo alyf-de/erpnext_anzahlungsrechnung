@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ERPNext Anzahlungsrechnung VERSION\n"
 "Report-Msgid-Bugs-To: support@alyf.de\n"
-"POT-Creation-Date: 2026-12-16 11:37+0053\n"
+"POT-Creation-Date: 2026-12-16 12:30+0053\n"
 "PO-Revision-Date: 2026-04-30 08:50+0053\n"
 "Last-Translator: support@alyf.de\n"
 "Language: de\n"
@@ -35,7 +35,7 @@ msgstr "Eine Zahlung für Anzahlungsrechnung {0} darf sich nur auf Auftrag {1} b
 
 #. Description of the 'Show Advance Invoiced in Sales Order List' (Check) field
 #. in DocType 'Advance Invoice Settings'
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:84
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:86
 msgid "Adds a column to the <b>Sales Order</b> list with a bar showing the share of the order total that was billed in advance."
 msgstr "Ergänzt die Liste der <b>Aufträge</b> um eine Spalte mit einem Balken für den Anteil der Auftragssumme, der als Anzahlung berechnet wurde."
 
@@ -49,13 +49,18 @@ msgid "Advance Invoice"
 msgstr "Anzahlungsrechnung"
 
 #. Name of a DocType
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_account/advance_invoice_account.json:60
+msgid "Advance Invoice Account"
+msgstr "Anzahlungsrechnung Konto"
+
+#. Name of a DocType
 #: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_item/advance_invoice_item.json:406
 msgid "Advance Invoice Item"
 msgstr "Anzahlungsrechnungsposition"
 
 #. Name of a DocType
 #. Label of a Sidebar Item
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:98
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:117
 #: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/sidebar/advance_invoices/advance_invoices.json:107
 msgid "Advance Invoice Settings"
 msgstr "Einstellungen Anzahlungsrechnung"
@@ -121,6 +126,12 @@ msgstr "Anzahlung zu {0} vom {1}"
 msgid "Advance payments deducted in this invoice:"
 msgstr "In dieser Rechnung abgezogene Anzahlungen:"
 
+#. Description of the 'Advance Account' (Link) field in DocType 'Advance
+#. Invoice Account'
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_account/advance_invoice_account.json:34
+msgid "Advances received at this tax rate, net."
+msgstr "Erhaltene Anzahlungen zu diesem Steuersatz, netto."
+
 #: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/print_format/sales_invoice_with_advance_payments/sales_invoice_with_advance_payments.html:211
 msgid "Amount Due"
 msgstr "Zahlbetrag"
@@ -141,13 +152,19 @@ msgstr "Abrechnen"
 
 #. Label of the book_advance_vat (Check) field in DocType 'Advance Invoice
 #. Settings'
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:57
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:59
 msgid "Book VAT on Advance Payments"
 msgstr "USt auf Anzahlungen buchen"
 
+#. Label of the booking_method (Select) field in DocType 'Advance Invoice
+#. Settings'
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:97
+msgid "Booking Method"
+msgstr "Buchungsmethode"
+
 #. Description of the 'Book VAT on Advance Payments' (Check) field in DocType
 #. 'Advance Invoice Settings'
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:54
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:56
 msgid "Books the VAT of an <b>Advance Invoice</b> when its payment is received and releases it when a <b>Sales Invoice</b> consumes the payment. Recommended together with the <b>Company</b> settings \"Book Advance Payments in Separate Party Account\" (so the net advance sits on a liability account) and \"Reconciliation Takes Effect On\" = \"Oldest Of Invoice Or Advance\"."
 msgstr "Bucht die USt einer <b>Anzahlungsrechnung</b> bei Zahlungseingang und löst sie auf, sobald eine <b>Ausgangsrechnung</b> die Zahlung verrechnet. Empfohlen zusammen mit den <b>Unternehmen</b>-Einstellungen „Anzahlungen als Verbindlichkeit buchen“ (damit die Netto-Anzahlung auf einem Verbindlichkeitskonto steht) und „Abgleich wirksam am“ = „Älteste von Rechnung oder Anzahlung“."
 
@@ -175,6 +192,15 @@ msgstr "Zu einer Stornorechnung kann keine Zahlung angelegt werden."
 msgid "Cannot return a return. {0} is itself a Cancellation."
 msgstr "Eine Stornorechnung kann nicht storniert werden. {0} ist selbst eine Stornorechnung."
 
+#. Label of the clearing_account (Link) field in DocType 'Advance Invoice
+#. Account'
+#. Option for the 'Booking Method' (Select) field in DocType 'Advance Invoice
+#. Settings'
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_account/advance_invoice_account.json:47
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:98
+msgid "Clearing Account"
+msgstr "Verrechnungskonto"
+
 #: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:327
 #, python-brace-format
 msgid "Company must match Sales Order {0}"
@@ -194,6 +220,12 @@ msgstr "Anzahlungsrechnung erstellen"
 msgid "Currency must match Sales Order {0}"
 msgstr "Die Währung muss mit Auftrag {0} übereinstimmen"
 
+#. Option for the 'Booking Method' (Select) field in DocType 'Advance Invoice
+#. Settings'
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:98
+msgid "Customer Account"
+msgstr "Kundenkonto"
+
 #: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/print_format/advance_invoice/advance_invoice.html:45
 #: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/print_format/sales_invoice_with_advance_payments/sales_invoice_with_advance_payments.html:54
 msgid "Customer No."
@@ -204,9 +236,15 @@ msgstr "Kunden-Nr."
 msgid "Customer must match Sales Order {0}"
 msgstr "Der Kunde muss mit Auftrag {0} übereinstimmen"
 
+#. Description of the 'Clearing Account' (Link) field in DocType 'Advance
+#. Invoice Account'
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_account/advance_invoice_account.json:43
+msgid "Debited with the gross amount received."
+msgstr "Wird mit dem erhaltenen Bruttobetrag belastet."
+
 #. Label of the default_percentage (Percent) field in DocType 'Advance Invoice
 #. Settings'
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:63
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:65
 msgid "Default Percentage"
 msgstr "Standard-Prozentsatz"
 
@@ -222,7 +260,7 @@ msgstr "E-Rechnung herunterladen"
 
 #. Description of the 'Credit Days' (Int) field in DocType 'Advance Invoice
 #. Settings'
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:41
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:43
 msgid "Due date = posting date plus these days, unless the Sales Order's payment schedule or payment terms template sets it."
 msgstr "Fälligkeit = Rechnungsdatum plus diese Tage, sofern nicht Zahlungsplan oder Zahlungsbedingungen des Auftrags sie bestimmen."
 
@@ -267,6 +305,12 @@ msgstr "Storniert die Anzahlungsrechnung {0} vom {1} vollständig"
 msgid "Get Items from Sales Order"
 msgstr "Positionen aus Auftrag holen"
 
+#. Description of the 'Booking Method' (Select) field in DocType 'Advance
+#. Invoice Settings'
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:94
+msgid "How a payment is booked from now on; an advance that is already booked is released the way it was booked.<br><b>Customer Account</b>: the VAT is moved from the customer's account to the tax account.<br><b>Clearing Account</b> (DATEV variant 2a): the customer's account stays as it is; the clearing account is debited with the amount received, the tax account and an advance account per tax account are credited."
+msgstr "Wie eine Zahlung ab jetzt gebucht wird; eine bereits gebuchte Anzahlung wird so aufgelöst, wie sie gebucht wurde.<br><b>Kundenkonto</b>: Die Umsatzsteuer wird vom Konto des Kunden auf das Steuerkonto umgebucht.<br><b>Verrechnungskonto</b> (DATEV Variante 2a): Das Konto des Kunden bleibt unverändert; das Verrechnungskonto wird mit dem erhaltenen Betrag belastet, das Steuerkonto und je Steuerkonto ein Anzahlungskonto erhalten die Gutschrift."
+
 #: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/print_format/sales_invoice_with_advance_payments/sales_invoice_with_advance_payments.html:92
 msgid "Invoice Correction"
 msgstr "Rechnungskorrektur"
@@ -278,17 +322,23 @@ msgstr "Ist Storno"
 
 #. Description of the 'Item Name' (Data) field in DocType 'Advance Invoice
 #. Settings'
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:66
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:68
 #, python-brace-format
 msgid "Leave empty for \"Advance Payment\" in the language of the <b>Sales Order</b>. Placeholders: <code>{percentage}</code>, <code>{sales_order}</code>, <code>{order_date}</code>, <code>{po_no}</code>. For other languages, add a <b>Translation</b> of this text."
 msgstr "Leer lassen für „Anzahlung“ in der Sprache des <b>Auftrags</b>. Platzhalter: <code>{percentage}</code>, <code>{sales_order}</code>, <code>{order_date}</code>, <code>{po_no}</code>. Für andere Sprachen eine <b>Übersetzung</b> dieses Textes anlegen."
 
 #. Description of the 'Description' (Small Text) field in DocType 'Advance
 #. Invoice Settings'
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:72
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:74
 #, python-brace-format
 msgid "Leave empty for a default text in the language of the <b>Sales Order</b>. Placeholders: <code>{percentage}</code>, <code>{sales_order}</code>, <code>{order_date}</code>, <code>{po_no}</code>. For other languages, add a <b>Translation</b> of this text."
 msgstr "Leer lassen für einen Standardtext in der Sprache des <b>Auftrags</b>. Platzhalter: <code>{percentage}</code>, <code>{sales_order}</code>, <code>{order_date}</code>, <code>{po_no}</code>. Für andere Sprachen eine <b>Übersetzung</b> dieses Textes anlegen."
+
+#. Description of the 'Accounts' (Table) field in DocType 'Advance Invoice
+#. Settings'
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:102
+msgid "One row per tax account used on <b>Advance Invoices</b>. A payment whose tax account is missing here cannot be submitted."
+msgstr "Eine Zeile je Steuerkonto, das auf <b>Anzahlungsrechnungen</b> verwendet wird. Eine Zahlung, deren Steuerkonto hier fehlt, kann nicht gebucht werden."
 
 #: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:548
 msgid "Only a submitted Advance Invoice that is not a Cancellation can be closed."
@@ -316,7 +366,7 @@ msgstr "Zahlbar bis {0}."
 
 #. Label of the percentage_line_section (Section Break) field in DocType
 #. 'Advance Invoice Settings'
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:26
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:28
 msgid "Percentage Line"
 msgstr "Prozentuale Position"
 
@@ -348,11 +398,11 @@ msgstr "Pos."
 
 #. Description of the 'Default Percentage' (Percent) field in DocType 'Advance
 #. Invoice Settings'
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:60
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:62
 msgid "Prefills the dialog for the first <b>Advance Invoice</b> of a <b>Sales Order</b>. Not used when the payment terms of the order split the amount: then each row of the payment schedule sets the percentage."
 msgstr "Wird im Dialog für die erste <b>Anzahlungsrechnung</b> eines <b>Auftrags</b> vorbelegt. Nicht verwendet, wenn die Zahlungsbedingungen des Auftrags den Betrag aufteilen: dann bestimmt jede Zeile des Zahlungsplans den Prozentsatz."
 
-#: erpnext_anzahlungsrechnung/advance_invoice/accounting.py:154
+#: erpnext_anzahlungsrechnung/advance_invoice/accounting.py:159
 #, python-brace-format
 msgid "Release of the VAT on advance payment {0} for Advance Invoice {1}, consumed by {2} {3}"
 msgstr "Auflösung der USt auf Anzahlung {0} zu Anzahlungsrechnung {1}, verrechnet mit {2} {3}"
@@ -380,23 +430,38 @@ msgctxt "Advance Invoice"
 msgid "Return Issued"
 msgstr "Storno ausgestellt"
 
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.py:62
+#, python-brace-format
+msgid "Row {0}: account {1} does not belong to company {2}."
+msgstr "Zeile {0}: Konto {1} gehört nicht zu Unternehmen {2}."
+
 #: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:177
 #, python-brace-format
 msgid "Row {0}: quantity must be negative on a Cancellation Invoice."
 msgstr "Zeile {0}: Auf einer Stornorechnung muss die Menge negativ sein."
+
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.py:57
+#, python-brace-format
+msgid "Row {0}: tax account {1} is listed more than once."
+msgstr "Zeile {0}: Steuerkonto {1} ist mehrfach aufgeführt."
 
 #: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:539
 #, python-brace-format
 msgid "Sales Order {0} is fully billed."
 msgstr "Auftrag {0} ist vollständig abgerechnet."
 
+#: erpnext_anzahlungsrechnung/advance_invoice/accounting.py:244
+#, python-brace-format
+msgid "Set the advance account and the clearing account for tax account {0} in Advance Invoice Settings to book this payment."
+msgstr "Um diese Zahlung zu buchen, unter „Einstellungen Anzahlungsrechnung“ das Anzahlungskonto und das Verrechnungskonto für Steuerkonto {0} hinterlegen."
+
 #. Label of the show_advance_in_sales_order_list (Check) field in DocType
 #. 'Advance Invoice Settings'
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:87
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:89
 msgid "Show Advance Invoiced in Sales Order List"
 msgstr "Anzahlung berechnet in der Auftragsliste zeigen"
 
-#: erpnext_anzahlungsrechnung/advance_invoice/sales_invoice.py:157
+#: erpnext_anzahlungsrechnung/advance_invoice/sales_invoice.py:172
 msgid "The following Advance Invoices are not fully paid. This invoice deducts only payments received:"
 msgstr "Folgende Anzahlungsrechnungen sind nicht vollständig bezahlt. Diese Rechnung zieht nur erhaltene Zahlungen ab:"
 
@@ -414,26 +479,32 @@ msgstr "Die Zahlungsbedingung einer Anzahlungsrechnung darf kein Skonto gewähre
 msgid "The receivable account of customer {0} is in {1}, the Advance Invoice in {2}. Advance Invoices need both in the same currency."
 msgstr "Das Forderungskonto von Kunde {0} ist in {1}, die Anzahlungsrechnung in {2}. Anzahlungsrechnungen brauchen beides in derselben Währung."
 
+#. Description of the 'Tax Account' (Link) field in DocType 'Advance Invoice
+#. Account'
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_account/advance_invoice_account.json:25
+msgid "The tax account of the Advance Invoice."
+msgstr "Das Steuerkonto der Anzahlungsrechnung."
+
 #: erpnext_anzahlungsrechnung/advance_invoice/payment_entry.py:118
 #, python-brace-format
 msgid "This payment is {0} more than what is outstanding on Advance Invoice {1}. The final invoice will state the whole payment as received on {1}, with VAT at its rates. If the surplus does not belong to it, record it as a separate Payment Entry."
 msgstr "Diese Zahlung liegt {0} über dem offenen Betrag der Anzahlungsrechnung {1}. Die Schlussrechnung weist die gesamte Zahlung als auf {1} erhalten aus, mit Umsatzsteuer zu deren Steuersätzen. Gehört der Mehrbetrag nicht dazu, erfassen Sie ihn als eigene Zahlung."
 
-#: erpnext_anzahlungsrechnung/advance_invoice/sales_invoice.py:164
+#: erpnext_anzahlungsrechnung/advance_invoice/sales_invoice.py:179
 msgid "Unpaid Advance Invoice"
 msgstr "Unbezahlte Anzahlungsrechnung"
 
-#: erpnext_anzahlungsrechnung/advance_invoice/sales_invoice.py:162
+#: erpnext_anzahlungsrechnung/advance_invoice/sales_invoice.py:177
 msgid "Unpaid Advance Invoices are closed once the Sales Order is fully billed. One without any payment can get a Cancellation Invoice instead."
 msgstr "Unbezahlte Anzahlungsrechnungen werden geschlossen, sobald der Auftrag vollständig abgerechnet ist. Eine Anzahlungsrechnung ohne jede Zahlung kann stattdessen eine Stornorechnung erhalten."
 
 #. Description of the 'Percentage Line' (Section Break) field in DocType
 #. 'Advance Invoice Settings'
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:23
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:25
 msgid "Used for the lines of an <b>Advance Invoice</b> created as a percentage of a <b>Sales Order</b>."
 msgstr "Für die Positionen einer <b>Anzahlungsrechnung</b>, die als Prozentsatz eines <b>Auftrags</b> erstellt wird."
 
-#: erpnext_anzahlungsrechnung/advance_invoice/accounting.py:109
+#: erpnext_anzahlungsrechnung/advance_invoice/accounting.py:117
 #, python-brace-format
 msgid "VAT on advance payment {0} for Advance Invoice {1}"
 msgstr "USt auf Anzahlung {0} zu Anzahlungsrechnung {1}"
@@ -496,12 +567,12 @@ msgstr "{0} muss mit {1} auf {2} übereinstimmen."
 msgid "{0} was paid on this Advance Invoice. The Cancellation Invoice does not refund it: the payment stays an advance on Sales Order {1}, to be refunded or deducted on the final invoice. Create the Cancellation Invoice?"
 msgstr "Auf diese Anzahlungsrechnung wurden {0} gezahlt. Die Stornorechnung erstattet den Betrag nicht: Die Zahlung bleibt eine Anzahlung auf Auftrag {1} und wird erstattet oder in der Schlussrechnung abgezogen. Stornorechnung erstellen?"
 
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.py:37
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.py:43
 #, python-brace-format
 msgid "{0}: only the placeholders {1} are possible."
 msgstr "{0}: Nur die Platzhalter {1} sind möglich."
 
-#: erpnext_anzahlungsrechnung/advance_invoice/sales_invoice.py:151
+#: erpnext_anzahlungsrechnung/advance_invoice/sales_invoice.py:166
 #, python-brace-format
 msgid "{0}: {1}, outstanding {2}"
 msgstr "{0}: {1}, offen {2}"
