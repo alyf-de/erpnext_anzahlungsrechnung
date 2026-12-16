@@ -11,7 +11,7 @@ import frappe
 from erpnext.accounts.doctype.bank_reconciliation_tool import bank_reconciliation_tool as erpnext_tool
 from erpnext.accounts.doctype.bank_transaction.bank_transaction import unreconcile_transaction
 from frappe.tests import IntegrationTestCase
-from frappe.utils import flt, nowdate
+from frappe.utils import flt, getdate, nowdate
 
 from erpnext_anzahlungsrechnung.erpnext_anzahlungsrechnung.doctype.advance_invoice.advance_invoice import (
 	make_advance_return,
@@ -21,6 +21,7 @@ from erpnext_anzahlungsrechnung.tests.test_advance_invoice import (
 	CUSTOMER,
 	OTHER_CUSTOMER,
 	make_order,
+	make_single_term_template,
 	pay,
 	submitted_advance_invoice,
 )
@@ -204,6 +205,21 @@ class TestAdvanceInvoiceBanking(IntegrationTestCase):
 		self.assertEqual(invoice.status, "Unpaid")
 		transaction.reload()
 		self.assertEqual(transaction.status, "Unreconciled")
+
+	def test_order_discount_is_not_booked(self):
+		# ERPNext would book 333.20 to the bank and 23.80 (2 % of the order) as discount.
+		so = make_order(1000, payment_terms_template=make_single_term_template())
+		ai = submitted_advance_invoice(so, 30)
+		transaction = make_transaction(deposit=357, description=ai.title)
+
+		reconcile(transaction, ai)
+
+		transaction.reload()
+		pe = frappe.get_doc("Payment Entry", transaction.payment_entries[0].payment_entry)
+		self.assertEqual((pe.paid_amount, pe.received_amount), (357, 357))
+		self.assertFalse(pe.deductions)
+		self.assertEqual(getdate(pe.reference_date), getdate(transaction.date))
+		self.assertEqual(transaction.unallocated_amount, 0)
 
 	def test_partial_payment(self):
 		invoice = submitted_advance_invoice(make_order(1000), 50)

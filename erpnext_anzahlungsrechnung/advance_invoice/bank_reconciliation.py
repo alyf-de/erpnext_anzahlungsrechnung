@@ -10,7 +10,6 @@ matching query, when banking itself called it, so the app works without it.
 """
 
 import frappe
-from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_entry
 from erpnext.accounts.utils import get_account_currency
 from frappe import _
 from frappe.desk.form.load import send_link_titles  # v15 and v16
@@ -20,6 +19,7 @@ from pypika import Order
 
 from erpnext_anzahlungsrechnung.erpnext_anzahlungsrechnung.doctype.advance_invoice.advance_invoice import (
 	OPEN_STATUSES,
+	get_payment_entry_for,
 )
 
 DOCTYPE = "Advance Invoice"
@@ -173,18 +173,7 @@ def get_payment_entries(bt, vouchers: list, reconcile_multi_party: bool = False,
 		amount = min(flt(invoice.outstanding_amount, precision), remaining)
 		remaining = flt(remaining - amount, precision)
 
-		# Like make_payment_entry in the Advance Invoice controller, but booked to the
-		# bank account of the transaction, which that function cannot take.
-		payment_entry = get_payment_entry(
-			"Sales Order",
-			invoice.sales_order,
-			party_amount=amount,
-			bank_account=bank_gl_account,
-			reference_date=bt.date,
-		)
-		payment_entry.advance_invoice = invoice.name
-		payment_entry.reference_no = invoice.title
-		payment_entry.posting_date = bt.date
+		payment_entry = get_payment_entry_for(invoice, amount, bank_account=bank_gl_account, date=bt.date)
 		payment_entry.bank_account = bt.bank_account
 		payment_entry.submit()
 
