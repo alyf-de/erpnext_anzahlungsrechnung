@@ -150,6 +150,10 @@ after_install = [
 # Hook on document methods and events
 
 doc_events = {
+	"Advance Invoice": {
+		"validate": "erpnext_anzahlungsrechnung.advance_invoice.einvoice.validate",
+		"on_submit": "erpnext_anzahlungsrechnung.advance_invoice.einvoice.on_submit",
+	},
 	"Company": {
 		"validate": "erpnext_anzahlungsrechnung.scripts.company.validate",
 	},
@@ -162,6 +166,7 @@ doc_events = {
 		"on_cancel": "erpnext_anzahlungsrechnung.advance_invoice.payment_entry.on_cancel",
 	},
 	"Sales Invoice": {
+		"after_einvoice_generation": "erpnext_anzahlungsrechnung.advance_invoice.einvoice.add_advance_payments_note",
 		"before_print": "erpnext_anzahlungsrechnung.scripts.print_and_e_invoice_utils.before_print",
 		"before_validate": "erpnext_anzahlungsrechnung.scripts.sales_invoice.before_validate",
 		"validate": [
@@ -220,6 +225,11 @@ scheduler_events = {
 # extend_doctype_class = {
 # 	"Task": "erpnext_anzahlungsrechnung.custom.task.CustomTaskMixin"
 # }
+
+# Used by eu_einvoice only, if installed.
+einvoice_generators = {
+	"Advance Invoice": "erpnext_anzahlungsrechnung.advance_invoice.einvoice_generator.AdvanceInvoiceGenerator",
+}
 
 override_doctype_class = {
 	"Payment Terms Template": "erpnext_anzahlungsrechnung.overrides.payment_terms_template.PaymentTermsTemplate",

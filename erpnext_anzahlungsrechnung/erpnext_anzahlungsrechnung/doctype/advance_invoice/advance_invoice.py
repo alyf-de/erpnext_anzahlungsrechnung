@@ -60,6 +60,7 @@ class AdvanceInvoice(SellingController):
 		company: DF.Link
 		company_address: DF.Link
 		company_address_display: DF.SmallText | None
+		company_contact_person: DF.Link | None
 		company_tax_id: DF.Data | None
 		contact_display: DF.SmallText | None
 		contact_email: DF.Data | None
@@ -72,6 +73,8 @@ class AdvanceInvoice(SellingController):
 		disable_rounded_total: DF.Check
 		discount_amount: DF.Currency
 		due_date: DF.Date | None
+		einvoice_is_correct: DF.Check
+		einvoice_profile: DF.Literal["", "BASIC", "EN 16931", "EXTENDED", "XRECHNUNG"]
 		grand_total: DF.Currency
 		ignore_pricing_rule: DF.Check
 		in_words: DF.Data | None
@@ -121,6 +124,8 @@ class AdvanceInvoice(SellingController):
 		total: DF.Currency
 		total_qty: DF.Float
 		total_taxes_and_charges: DF.Currency
+		validation_errors: DF.Text | None
+		validation_warnings: DF.Text | None
 	# end: auto-generated types
 
 	def validate(self):
@@ -129,6 +134,10 @@ class AdvanceInvoice(SellingController):
 		# Placeholder until submit, so links to a draft show something.
 		# Not in before_insert: the hash name is not set there yet.
 		self.title = self.title or self.name
+		if self._action == "submit":
+			# Before the e-invoice validation (a doc_events hook) builds the XML.
+			# A failed submit rolls the series counter back.
+			self.title = make_autoname(self.naming_series, doc=self)
 		self.set_missing_values(for_validate=True)
 		self.validate_receivable_currency()
 		self.set_customer_address()
@@ -284,9 +293,6 @@ class AdvanceInvoice(SellingController):
 				"payment_schedule",
 				{"due_date": add_days(self.posting_date, credit_days), "invoice_portion": 100},
 			)
-
-	def before_submit(self):
-		self.title = make_autoname(self.naming_series, doc=self)
 
 	def on_submit(self):
 		if self.is_return:
