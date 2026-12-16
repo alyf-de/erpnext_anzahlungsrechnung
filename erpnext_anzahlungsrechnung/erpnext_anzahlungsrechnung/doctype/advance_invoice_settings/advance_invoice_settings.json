@@ -1,0 +1,113 @@
+{
+ "actions": [],
+ "allow_bulk_edit": 1,
+ "creation": "2026-12-14 19:14:15.674904",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "percentage_line_section",
+  "default_percentage",
+  "item_name",
+  "item_description",
+  "uom",
+  "due_date_section",
+  "credit_days",
+  "sales_order_section",
+  "show_advance_in_sales_order_list"
+ ],
+ "fields": [
+  {
+   "description": "Used for the lines of an <b>Advance Invoice</b> created as a percentage of a <b>Sales Order</b>.",
+   "fieldname": "percentage_line_section",
+   "fieldtype": "Section Break",
+   "label": "Percentage Line"
+  },
+  {
+   "fieldname": "uom",
+   "fieldtype": "Link",
+   "label": "UOM",
+   "options": "UOM"
+  },
+  {
+   "fieldname": "due_date_section",
+   "fieldtype": "Section Break",
+   "label": "Due Date"
+  },
+  {
+   "default": "8",
+   "description": "Due date = posting date plus these days, unless the Sales Order's payment schedule or payment terms template sets it.",
+   "fieldname": "credit_days",
+   "fieldtype": "Int",
+   "label": "Credit Days",
+   "non_negative": 1
+  },
+  {
+   "description": "Prefills the dialog for the first <b>Advance Invoice</b> of a <b>Sales Order</b>. Not used when the payment terms of the order split the amount: then each row of the payment schedule sets the percentage.",
+   "fieldname": "default_percentage",
+   "fieldtype": "Percent",
+   "label": "Default Percentage"
+  },
+  {
+   "description": "Leave empty for \"Advance Payment\" in the language of the <b>Sales Order</b>. Placeholders: <code>{percentage}</code>, <code>{sales_order}</code>, <code>{order_date}</code>, <code>{po_no}</code>. For other languages, add a <b>Translation</b> of this text.",
+   "fieldname": "item_name",
+   "fieldtype": "Data",
+   "label": "Item Name"
+  },
+  {
+   "description": "Leave empty for a default text in the language of the <b>Sales Order</b>. Placeholders: <code>{percentage}</code>, <code>{sales_order}</code>, <code>{order_date}</code>, <code>{po_no}</code>. For other languages, add a <b>Translation</b> of this text.",
+   "fieldname": "item_description",
+   "fieldtype": "Small Text",
+   "label": "Description"
+  },
+  {
+   "fieldname": "sales_order_section",
+   "fieldtype": "Section Break",
+   "label": "Sales Order"
+  },
+  {
+   "default": "0",
+   "description": "Adds a column to the <b>Sales Order</b> list with a bar showing the share of the order total that was billed in advance.",
+   "fieldname": "show_advance_in_sales_order_list",
+   "fieldtype": "Check",
+   "label": "Show Advance Invoiced in Sales Order List"
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "issingle": 1,
+ "link_display_mode": "Search",
+ "links": [],
+ "modified": "2026-12-15 16:58:08.933566",
+ "modified_by": "Administrator",
+ "module": "ERPNext Anzahlungsrechnung",
+ "name": "Advance Invoice Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "role": "Accounts Manager",
+   "share": 1,
+   "write": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "rows_threshold_for_grid_search": 20,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": []
+}
