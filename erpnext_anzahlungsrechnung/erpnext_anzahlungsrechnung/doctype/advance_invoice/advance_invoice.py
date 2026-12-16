@@ -211,6 +211,9 @@ class AdvanceInvoice(SellingController):
 		#  - the SI/PI-only branch in calculate() does not, so
 		#    `calculate_total_advance` (which needs an `advances` table) is skipped;
 		#  - Sales Order has no `return_against`, so it is cleared meanwhile.
+		# ponytail: never rounded. Outstanding amount, print and payment all use the grand
+		# total; honour the rounded total in all of them if a site needs cash rounding.
+		self.disable_rounded_total = 1
 		original_doctype = self.doctype
 		original_return_against = self.return_against
 		self.doctype = "Sales Order"

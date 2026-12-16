@@ -222,6 +222,20 @@ class TestAdvanceInvoiceCreation(IntegrationTestCase):
 		self.assertEqual(getdate(ai.po_date), getdate("2026-01-15"))
 		self.assertEqual(ai.company_tax_id, "DE123456789")
 
+	def test_advance_invoice_is_never_rounded(self):
+		# With a smallest fraction of 0.05 ERPNext would round 595.06 to 595.05, and the
+		# payment schedule would ask for less than the outstanding amount.
+		original = frappe.db.get_value("Currency", "EUR", "smallest_currency_fraction_value")
+		self.addCleanup(frappe.db.set_value, "Currency", "EUR", "smallest_currency_fraction_value", original)
+		frappe.db.set_value("Currency", "EUR", "smallest_currency_fraction_value", 0.05)
+
+		ai = submitted_advance_invoice(make_order(1000.10))
+
+		self.assertEqual(flt(ai.grand_total), 595.06)
+		self.assertEqual(flt(ai.rounded_total), 0)
+		self.assertEqual(flt(ai.payment_schedule[0].payment_amount), 595.06)
+		self.assertEqual(flt(ai.outstanding_amount), 595.06)
+
 	def test_percentage_invoice_does_not_repeat_order_discount(self):
 		so = make_order(1000, discount_amount=100)
 

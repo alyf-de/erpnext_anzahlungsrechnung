@@ -602,9 +602,10 @@
    "read_only": 1
   },
   {
-   "default": "0",
+   "default": "1",
    "fieldname": "disable_rounded_total",
    "fieldtype": "Check",
+   "hidden": 1,
    "label": "Disable Rounded Total",
    "print_hide": 1
   },
@@ -723,7 +724,7 @@
    "link_fieldname": "advance_invoice"
   }
  ],
- "modified": "2026-12-15 16:58:09.501057",
+ "modified": "2026-12-16 17:31:50.809133",
  "modified_by": "Administrator",
  "module": "ERPNext Anzahlungsrechnung",
  "name": "Advance Invoice",
