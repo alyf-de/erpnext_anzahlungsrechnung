@@ -16,6 +16,7 @@ fields only: the receipt by ``cheque_no`` = payment, the releases by
 """
 
 import frappe
+from erpnext.accounts.doctype.accounting_dimension.accounting_dimension import get_accounting_dimensions
 from frappe import _
 from frappe.utils import flt, getdate
 
@@ -238,8 +239,16 @@ def get_line(pe, account: str, amount: float, exchange_rate: float = 1, **party)
 		"exchange_rate": exchange_rate,
 		"reference_type": "Payment Entry",
 		"reference_name": pe.name,
+		**get_dimensions(pe),
 		**party,
 	}
+
+
+def get_dimensions(pe) -> dict:
+	"""Cost center, project and accounting dimensions of the payment, where set:
+	a site can make them mandatory for the ledger."""
+	fieldnames = ["cost_center", "project", *get_accounting_dimensions()]
+	return {fieldname: pe.get(fieldname) for fieldname in fieldnames if pe.get(fieldname)}
 
 
 def make_entry(

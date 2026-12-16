@@ -190,6 +190,18 @@ class TestAdvanceVat(IntegrationTestCase):
 		)
 		self.assertEqual(flt(sum(ple_amounts), 2), -500)
 
+	def test_entries_carry_the_cost_center_of_the_payment(self):
+		ai = submitted_advance_invoice(make_order(1000))
+		pe = make_payment_entry(ai.name)
+		pe.cost_center = make_cost_center(pe.company)
+		pe.insert()
+		pe.submit()
+
+		receipt = frappe.get_doc("Journal Entry", receipt_entry(pe.name))
+
+		# A site can make a dimension mandatory; without it the entry is refused.
+		self.assertEqual({row.cost_center for row in receipt.accounts}, {pe.cost_center})
+
 	def test_mixed_rates_go_to_their_own_tax_accounts(self):
 		so = make_order(
 			items=[
@@ -491,6 +503,26 @@ class TestAdvanceVat(IntegrationTestCase):
 
 		[release] = release_entries(receipt)
 		self.assertEqual(balance([receipt, release.name], VAT_ACCOUNT), 0)
+
+
+def make_cost_center(company: str) -> str:
+	name = "_Test Advance VAT"
+	existing = frappe.db.get_value("Cost Center", {"cost_center_name": name, "company": company})
+	if existing:
+		return existing
+	parent = frappe.db.get_value("Cost Center", {"company": company, "is_group": 1})
+	return (
+		frappe.get_doc(
+			{
+				"doctype": "Cost Center",
+				"cost_center_name": name,
+				"company": company,
+				"parent_cost_center": parent,
+			}
+		)
+		.insert()
+		.name
+	)
 
 
 def make_advance_account():
