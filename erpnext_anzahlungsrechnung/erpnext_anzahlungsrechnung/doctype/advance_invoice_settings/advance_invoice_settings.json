@@ -15,6 +15,8 @@
   "credit_days",
   "accounting_section",
   "book_advance_vat",
+  "booking_method",
+  "accounts",
   "sales_order_section",
   "show_advance_in_sales_order_list"
  ],
@@ -85,6 +87,23 @@
    "fieldname": "show_advance_in_sales_order_list",
    "fieldtype": "Check",
    "label": "Show Advance Invoiced in Sales Order List"
+  },
+  {
+   "default": "Customer Account",
+   "depends_on": "book_advance_vat",
+   "description": "How a payment is booked from now on; an advance that is already booked is released the way it was booked.<br><b>Customer Account</b>: the VAT is moved from the customer's account to the tax account.<br><b>Clearing Account</b> (DATEV variant 2a): the customer's account stays as it is; the clearing account is debited with the amount received, the tax account and an advance account per tax account are credited.",
+   "fieldname": "booking_method",
+   "fieldtype": "Select",
+   "label": "Booking Method",
+   "options": "Customer Account\nClearing Account"
+  },
+  {
+   "depends_on": "eval:doc.book_advance_vat && doc.booking_method == \"Clearing Account\"",
+   "description": "One row per tax account used on <b>Advance Invoices</b>. A payment whose tax account is missing here cannot be submitted.",
+   "fieldname": "accounts",
+   "fieldtype": "Table",
+   "label": "Accounts",
+   "options": "Advance Invoice Account"
   }
  ],
  "grid_page_length": 50,
@@ -92,7 +111,7 @@
  "issingle": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-15 16:58:08.933566",
+ "modified": "2026-12-16 16:39:25.141630",
  "modified_by": "Administrator",
  "module": "ERPNext Anzahlungsrechnung",
  "name": "Advance Invoice Settings",

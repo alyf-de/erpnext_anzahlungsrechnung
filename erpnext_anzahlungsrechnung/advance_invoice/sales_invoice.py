@@ -6,6 +6,8 @@ Entry is linked to. Unpaid Advance Invoices of the order are not deducted, so
 saving the invoice lists them as a warning.
 """
 
+import json
+
 import frappe
 from frappe import _
 from frappe.utils import flt, fmt_money
@@ -60,7 +62,7 @@ def set_advance_invoice_on_advances(doc):
 def get_vat_share(advance_invoice: str, gross: float, precision: int) -> list[frappe._dict]:
 	"""The VAT rows of an Advance Invoice (all but "Actual" charges), scaled to
 	the part ``gross`` of its grand total: ``description``, ``rate``, ``account_head``,
-	``tax_amount``."""
+	``tax_amount`` and the ``net_amount`` of the items it is charged on."""
 	share = gross / flt(frappe.db.get_value("Advance Invoice", advance_invoice, "grand_total"))
 	vat_rows = frappe.get_all(
 		"Sales Taxes and Charges",
@@ -73,6 +75,18 @@ def get_vat_share(advance_invoice: str, gross: float, precision: int) -> list[fr
 		fields=["description", "rate", "account_head", "tax_amount_after_discount_amount"],
 		order_by="idx asc",
 	)
+	items = frappe.get_all(
+		"Advance Invoice Item",
+		filters=[["Advance Invoice Item", "parent", "=", advance_invoice]],
+		fields=["net_amount", "item_tax_rate"],
+	)
+
+	def net_amount(row):
+		"""Net of the items the row taxes: an Item Tax Template sets the rate per account."""
+		# ponytail: two percentage rows on the same items (a surcharge) each state that net.
+		rates = [json.loads(item.item_tax_rate or "{}").get(row.account_head, row.rate) for item in items]
+		return sum(item.net_amount for item, rate in zip(items, rates, strict=True) if flt(rate))
+
 	return [
 		frappe._dict(
 			description=row.description,
@@ -80,6 +94,7 @@ def get_vat_share(advance_invoice: str, gross: float, precision: int) -> list[fr
 			rate=flt(row.rate) or flt(frappe.get_cached_value("Account", row.account_head, "tax_rate")),
 			account_head=row.account_head,
 			tax_amount=flt(row.tax_amount_after_discount_amount * share, precision),
+			net_amount=flt(net_amount(row) * share, precision),
 		)
 		for row in vat_rows
 	]

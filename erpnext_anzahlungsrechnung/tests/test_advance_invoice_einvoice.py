@@ -413,6 +413,7 @@ class TestAdvanceInvoiceEInvoice(IntegrationTestCase):
 					"rate": 19,
 					"account_head": VAT_19["account_head"],
 					"tax_amount": 19,
+					"net_amount": 100,
 				}
 			],
 		)

@@ -34,6 +34,9 @@ from erpnext_anzahlungsrechnung.tests.test_advance_invoice import (
 
 VAT_7_ACCOUNT = "Umsatzsteuer 7 % - _TC2"
 ADVANCE_ACCOUNT = "_Test Advance Invoice Advances - _TC2"
+CLEARING_ACCOUNT = "_Test Advance Invoice Clearing - _TC2"
+ADVANCES_19 = "_Test Advance Invoice Advances 19 % - _TC2"
+ADVANCES_7 = "_Test Advance Invoice Advances 7 % - _TC2"
 OLD_SOLUTION_BEFORE_CANCEL = "erpnext_anzahlungsrechnung.scripts.sales_invoice.before_cancel"
 
 
@@ -152,6 +155,7 @@ def journal_entries(*cheque_nos):
 class TestAdvanceVat(IntegrationTestCase):
 	def setUp(self):
 		frappe.db.set_single_value("Advance Invoice Settings", "book_advance_vat", 1)
+		frappe.db.set_single_value("Advance Invoice Settings", "booking_method", "Customer Account")
 
 	def test_setting_off_books_nothing(self):
 		frappe.db.set_single_value("Advance Invoice Settings", "book_advance_vat", 0)
@@ -388,6 +392,24 @@ class TestAdvanceVat(IntegrationTestCase):
 		self.assertEqual(balance([receipt.name, release.name], VAT_ACCOUNT), 0)
 		self.assertEqual(balance([receipt.name, release.name], USD_RECEIVABLE, USD_CUSTOMER), 0)
 
+	def test_release_balances_on_half_a_cent_with_legacy_rounding(self):
+		# Legacy rounding is not symmetric: 85.545 becomes 85.55, -85.545 becomes -85.54.
+		original = frappe.db.get_single_value("System Settings", "rounding_method")
+		self.addCleanup(frappe.db.set_single_value, "System Settings", "rounding_method", original)
+		frappe.db.set_single_value("System Settings", "rounding_method", "Banker's Rounding (legacy)")
+		so = make_order(2000, customer=USD_CUSTOMER, currency="USD", conversion_rate=0.9)
+		pe = make_payment_entry(submitted_advance_invoice(so).name)  # 1190 USD incl. 190 VAT
+		pe.source_exchange_rate = 0.9
+		pe.insert()
+		pe.submit()
+		self.assertEqual(flt(pe.source_exchange_rate), 0.9)
+
+		final_invoice(so, allocated=595.31)  # VAT share 95.05 USD = 85.545 in company currency
+
+		[release] = release_entries(receipt_entry(pe.name))
+		self.assertEqual(balance([release.name], USD_RECEIVABLE, USD_CUSTOMER), -85.55)
+		self.assertEqual(balance([release.name], VAT_ACCOUNT), 85.55)
+
 	def test_setting_switched_on_later_books_nothing_for_earlier_payments(self):
 		frappe.db.set_single_value("Advance Invoice Settings", "book_advance_vat", 0)
 		so = make_order(1000)
@@ -503,6 +525,172 @@ class TestAdvanceVat(IntegrationTestCase):
 
 		[release] = release_entries(receipt)
 		self.assertEqual(balance([receipt, release.name], VAT_ACCOUNT), 0)
+
+
+class TestClearingAccountMethod(IntegrationTestCase):
+	"""Booking method "Clearing Account" (DATEV variant 2a): the customer's account
+	stays as it is; clearing account at VAT and an advance account per tax account."""
+
+	def setUp(self):
+		for account in (CLEARING_ACCOUNT, ADVANCES_19, ADVANCES_7):
+			make_account(account)
+		set_clearing_method({VAT_ACCOUNT: ADVANCES_19, VAT_7_ACCOUNT: ADVANCES_7})
+
+	def test_receipt_books_from_the_clearing_account(self):
+		pe = pay(submitted_advance_invoice(make_order(1000)))  # 595 incl. 95 VAT
+
+		receipt = receipt_entry(pe.name)
+
+		self.assertEqual(balance([receipt], CLEARING_ACCOUNT), 595)
+		self.assertEqual(balance([receipt], VAT_ACCOUNT), -95)
+		self.assertEqual(balance([receipt], ADVANCES_19), -500)
+		self.assertEqual(balance([receipt], pe.paid_from), 0)
+
+	def test_mixed_rates_go_to_their_own_advance_accounts(self):
+		so = make_order(
+			items=[
+				{"item_code": ITEM, "qty": 1, "rate": 600},
+				{"item_code": ITEM_2, "qty": 1, "rate": 400, "item_tax_template": make_item_tax_template()},
+			],
+			taxes=(VAT_19, {**VAT_19, "account_head": VAT_7_ACCOUNT, "rate": 0}),
+		)
+		pe = pay(submitted_advance_invoice(so))  # 300 at 19 %, 200 at 7 %
+
+		receipt = receipt_entry(pe.name)
+
+		self.assertEqual(balance([receipt], CLEARING_ACCOUNT), 571)
+		self.assertEqual((balance([receipt], VAT_ACCOUNT), balance([receipt], ADVANCES_19)), (-57, -300))
+		self.assertEqual((balance([receipt], VAT_7_ACCOUNT), balance([receipt], ADVANCES_7)), (-14, -200))
+
+	def test_final_invoice_releases_what_it_consumes(self):
+		so = make_order(1000)
+		pe = pay(submitted_advance_invoice(so))  # 595
+		receipt = receipt_entry(pe.name)
+
+		si = final_invoice(so, allocated=119)
+
+		[release] = release_entries(receipt)
+		self.assertEqual(release.cheque_no, si.name)
+		self.assertEqual(balance([release.name], CLEARING_ACCOUNT), -119)
+		self.assertEqual(balance([release.name], VAT_ACCOUNT), 19)
+		self.assertEqual(balance([release.name], ADVANCES_19), 100)
+
+	def test_final_invoice_consuming_all_leaves_nothing(self):
+		so = make_order(1000)
+		pe = pay(submitted_advance_invoice(so))
+		receipt = receipt_entry(pe.name)
+
+		final_invoice(so)
+
+		[release] = release_entries(receipt)
+		for account in (CLEARING_ACCOUNT, VAT_ACCOUNT, ADVANCES_19):
+			self.assertEqual(balance([receipt, release.name], account), 0)
+
+	def test_sync_twice_changes_nothing(self):
+		so = make_order(1000)
+		pe = pay(submitted_advance_invoice(so))
+		si = final_invoice(so, allocated=119)
+		before = journal_entries(pe.name, si.name)
+
+		sync_vat_entries(pe.name)
+		sync_vat_entries(pe.name)
+
+		self.assertEqual(journal_entries(pe.name, si.name), before)
+
+	def test_missing_tax_account_refuses_the_payment(self):
+		set_clearing_method({VAT_7_ACCOUNT: ADVANCES_7})
+		ai = submitted_advance_invoice(make_order(1000))
+
+		self.assertRaisesRegex(frappe.ValidationError, "Advance Invoice Settings", pay, ai)
+
+	def test_receivable_advance_account_gets_the_customer(self):
+		# The advance accounts of ERPNext's SKR04 are of type "Receivable".
+		make_advance_account()
+		set_clearing_method({VAT_ACCOUNT: ADVANCE_ACCOUNT})
+		so = make_order(1000)
+		pe = pay(submitted_advance_invoice(so))
+		receipt = receipt_entry(pe.name)
+		self.assertEqual(balance([receipt], ADVANCE_ACCOUNT, CUSTOMER), -500)
+
+		final_invoice(so)
+
+		[release] = release_entries(receipt)
+		self.assertEqual(balance([receipt, release.name], ADVANCE_ACCOUNT, CUSTOMER), 0)
+
+	def test_foreign_currency_payment_is_booked_in_company_currency(self):
+		so = make_order(1000, customer=USD_CUSTOMER, currency="USD", conversion_rate=0.9)
+		pe = pay(submitted_advance_invoice(so))  # 595 USD incl. 95 VAT
+		rate = flt(pe.source_exchange_rate)
+
+		receipt = receipt_entry(pe.name)
+
+		vat, net = flt(95 * rate, 2), flt(500 * rate, 2)
+		self.assertEqual((balance([receipt], VAT_ACCOUNT), balance([receipt], ADVANCES_19)), (-vat, -net))
+		self.assertEqual(balance([receipt], CLEARING_ACCOUNT), flt(vat + net, 2))
+
+	def test_an_advance_is_released_the_way_it_was_booked(self):
+		first_order, second_order = make_order(1000), make_order(1000)
+		first = pay(submitted_advance_invoice(first_order))
+		frappe.db.set_single_value("Advance Invoice Settings", "booking_method", "Customer Account")
+		second = pay(submitted_advance_invoice(second_order))
+
+		final_invoice(first_order)
+
+		first_receipt = receipt_entry(first.name)
+		[release] = release_entries(first_receipt)
+		self.assertEqual(balance([first_receipt, release.name], CLEARING_ACCOUNT), 0)
+		self.assertEqual(balance([release.name], first.paid_from), 0)
+
+		frappe.db.set_single_value("Advance Invoice Settings", "booking_method", "Clearing Account")
+		final_invoice(second_order)
+
+		second_receipt = receipt_entry(second.name)
+		[release] = release_entries(second_receipt)
+		self.assertEqual(balance([release.name], second.paid_from, CUSTOMER), -95)
+		self.assertEqual(balance([release.name], CLEARING_ACCOUNT), 0)
+
+	def test_a_tax_account_is_listed_only_once(self):
+		settings = frappe.get_doc("Advance Invoice Settings")
+		settings.append("accounts", settings.accounts[0].as_dict(no_default_fields=True))
+
+		self.assertRaisesRegex(frappe.ValidationError, "more than once", settings.save)
+
+	def test_accounts_belong_to_the_company_of_the_row(self):
+		settings = frappe.get_doc("Advance Invoice Settings")
+		settings.accounts[0].clearing_account = "Cash - _TC"
+
+		self.assertRaisesRegex(frappe.ValidationError, "does not belong", settings.save)
+
+
+def set_clearing_method(advance_accounts: dict):
+	"""Setting on, method "Clearing Account", with one row per tax account → advance account."""
+	settings = frappe.get_doc("Advance Invoice Settings")
+	settings.book_advance_vat = 1
+	settings.booking_method = "Clearing Account"
+	settings.accounts = []
+	for tax_account, advance_account in advance_accounts.items():
+		settings.append(
+			"accounts",
+			{
+				"company": COMPANY,
+				"tax_account": tax_account,
+				"advance_account": advance_account,
+				"clearing_account": CLEARING_ACCOUNT,
+			},
+		)
+	settings.save()
+
+
+def make_account(name: str):
+	if not frappe.db.exists("Account", name):
+		frappe.get_doc(
+			{
+				"doctype": "Account",
+				"account_name": name.removesuffix(" - _TC2"),
+				"parent_account": "Current Liabilities - _TC2",
+				"company": COMPANY,
+			}
+		).insert()
 
 
 def make_cost_center(company: str) -> str:
