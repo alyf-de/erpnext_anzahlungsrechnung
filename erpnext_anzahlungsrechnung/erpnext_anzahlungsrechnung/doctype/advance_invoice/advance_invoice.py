@@ -10,6 +10,8 @@ mechanism); the custom field ``Payment Entry.advance_invoice`` ties the payment
 to this document. See ``advance_invoice/payment_entry.py``.
 """
 
+import datetime
+
 import frappe
 from erpnext.accounts.party import get_party_account_currency
 from erpnext.controllers.selling_controller import SellingController
@@ -233,14 +235,24 @@ class AdvanceInvoice(SellingController):
 		if len(self.payment_schedule) != 1:
 			frappe.throw(_("An Advance Invoice needs exactly one row in its Payment Schedule."))
 
+		# Only what was received counts on the final invoice, with the VAT in it;
+		# a discount on the advance would state more than that.
+		if flt(self.payment_schedule[0].discount):
+			frappe.throw(
+				_(
+					"The payment term of an Advance Invoice cannot grant an early-payment discount. Grant the discount on the final invoice."
+				)
+			)
+
 	def set_due_date_from_sales_order(self):
 		"""Fill the payment schedule by the due date rule:
 
 		1. The order's payment schedule has a row this invoice covers (all rows
 		   but the last, which belongs to the final invoice): that row's date,
 		   never before the posting date.
-		2. Otherwise, if the order's payment terms template has a single term:
-		   that term, applied to this invoice's posting date (discount included).
+		2. Otherwise, if the order's payment terms template has a single term
+		   without early-payment discount: that term, applied to this invoice's
+		   posting date.
 		3. Otherwise: posting date plus *Credit Days* from the settings.
 		"""
 		sales_order = frappe.get_doc("Sales Order", self.sales_order)
@@ -251,7 +263,8 @@ class AdvanceInvoice(SellingController):
 			self.append(
 				"payment_schedule",
 				{
-					"payment_term": plan_row.payment_term,
+					# A term with early-payment discount would bring the discount along.
+					"payment_term": None if flt(plan_row.discount) else plan_row.payment_term,
 					"description": plan_row.description,
 					"mode_of_payment": plan_row.mode_of_payment,
 					"due_date": max(getdate(plan_row.due_date), getdate(self.posting_date)),
@@ -476,9 +489,14 @@ def get_next_plan_row(sales_order) -> tuple:
 
 
 def has_single_term(payment_terms_template: str | None) -> bool:
-	return bool(payment_terms_template) and (
-		frappe.db.count("Payment Terms Template Detail", {"parent": payment_terms_template}) == 1
+	"""A single term without early-payment discount: the discount of the order is
+	for the final invoice."""
+	if not payment_terms_template:
+		return False
+	discounts = frappe.get_all(
+		"Payment Terms Template Detail", filters=[["parent", "=", payment_terms_template]], pluck="discount"
 	)
+	return len(discounts) == 1 and not flt(discounts[0])
 
 
 @frappe.whitelist()
@@ -723,8 +741,6 @@ def make_payment_entry(source_name: str, amount: float | None = None):
 	allocated with the same amount, so a partial payment is allocated partially.
 	The invoice number goes into *Reference No* for bank matching.
 	"""
-	from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_entry
-
 	advance_invoice = frappe.get_doc("Advance Invoice", source_name)
 	advance_invoice.check_permission("read")
 	if advance_invoice.is_return:
@@ -734,7 +750,26 @@ def make_payment_entry(source_name: str, amount: float | None = None):
 	if amount <= 0:
 		frappe.throw(_("Advance Invoice {0} has no outstanding amount.").format(advance_invoice.title))
 
-	payment_entry = get_payment_entry("Sales Order", advance_invoice.sales_order, party_amount=amount)
+	return get_payment_entry_for(advance_invoice, amount)
+
+
+def get_payment_entry_for(advance_invoice, amount: float, bank_account: str | None = None, date=None):
+	"""An unsaved Payment Entry of ``amount`` against the order of the Advance
+	Invoice, linked to it and dated ``date`` (today if not given)."""
+	from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_entry
+
+	payment_entry = get_payment_entry(
+		"Sales Order",
+		advance_invoice.sales_order,
+		party_amount=amount,
+		bank_account=bank_account,
+		# ponytail: the payment terms of the Advance Invoice count, and they have no
+		# early-payment discount. ERPNext would deduct that of the whole order, also
+		# from a part payment. The reference date is all it checks, so a date after
+		# any discount period keeps it out; the real date is set below.
+		reference_date=datetime.date.max,
+	)
+	payment_entry.reference_date = payment_entry.posting_date = getdate(date)
 	payment_entry.advance_invoice = advance_invoice.name
 	payment_entry.reference_no = advance_invoice.title
 	return payment_entry

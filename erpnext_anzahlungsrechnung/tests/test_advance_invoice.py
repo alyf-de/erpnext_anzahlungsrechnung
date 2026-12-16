@@ -37,6 +37,7 @@ ITEM_2 = "_Test Advance Invoice Item 2"
 USD_CUSTOMER = "_Test Advance Invoice Customer USD"
 USD_RECEIVABLE = "_Test Advance Invoice Debtors USD - _TC2"
 VAT_ACCOUNT = "Umsatzsteuer 19 % - _TC2"
+DISCOUNT_TERM = "_Test Advance Invoice 14 days, 2 % in 7"
 VAT_19 = {"charge_type": "On Net Total", "account_head": VAT_ACCOUNT, "description": "VAT 19 %", "rate": 19}
 MAKE_ADVANCE_INVOICE = "erpnext_anzahlungsrechnung.erpnext_anzahlungsrechnung.doctype.advance_invoice.advance_invoice.make_advance_invoice"
 
@@ -110,7 +111,8 @@ def make_order(
 	conversion_rate=1,
 ):
 	"""Submitted Sales Order, by default 1000 net with 19 % VAT. ``schedule``:
-	list of ``(invoice_portion, due_date)`` for the payment schedule."""
+	list of ``(invoice_portion, due_date)`` or ``(invoice_portion, due_date, payment_term)``
+	for the payment schedule."""
 	ensure_masters()
 	so = frappe.new_doc("Sales Order")
 	so.company = COMPANY
@@ -130,8 +132,15 @@ def make_order(
 	if discount_amount:
 		so.apply_discount_on = "Net Total"
 		so.discount_amount = discount_amount
-	for invoice_portion, due_date in schedule or []:
-		so.append("payment_schedule", {"invoice_portion": invoice_portion, "due_date": due_date})
+	for invoice_portion, due_date, *payment_term in schedule or []:
+		so.append(
+			"payment_schedule",
+			{
+				"invoice_portion": invoice_portion,
+				"due_date": due_date,
+				"payment_term": next(iter(payment_term), None),
+			},
+		)
 	so.insert()
 	so.submit()
 	return so
@@ -581,8 +590,8 @@ class TestAdvanceInvoiceDueDate(IntegrationTestCase):
 
 		self.assertEqual(getdate(ai.due_date), getdate(ai.posting_date))
 
-	def test_single_term_template_applies_to_posting_date_with_discount(self):
-		template = make_single_term_template()
+	def test_single_term_template_applies_to_posting_date(self):
+		template = make_single_term_template(discount=0)
 		so = make_order(payment_terms_template=template)
 
 		ai = submitted_advance_invoice(so, 30)
@@ -590,8 +599,39 @@ class TestAdvanceInvoiceDueDate(IntegrationTestCase):
 		[row] = ai.payment_schedule
 		self.assertEqual(ai.payment_terms_template, template)
 		self.assertEqual(getdate(row.due_date), getdate(add_days(ai.posting_date, 14)))
-		self.assertEqual(getdate(row.discount_date), getdate(add_days(ai.posting_date, 7)))
-		self.assertEqual(flt(row.discount), 2)
+
+	def test_discount_term_of_the_order_is_not_taken_over(self):
+		# The discount of the order is for the final invoice: credit days apply.
+		so = make_order(payment_terms_template=make_single_term_template())
+
+		ai = submitted_advance_invoice(so, 30)
+
+		[row] = ai.payment_schedule
+		credit_days = frappe.db.get_single_value("Advance Invoice Settings", "credit_days")
+		self.assertIsNone(ai.payment_terms_template)
+		self.assertFalse(row.payment_term)
+		self.assertEqual(flt(row.discount), 0)
+		self.assertEqual(getdate(row.due_date), getdate(add_days(ai.posting_date, credit_days)))
+
+	def test_discount_term_of_a_plan_row_is_not_taken_over(self):
+		make_single_term_template()
+		due_date = add_days(nowdate(), 5)
+		so = make_order(schedule=[(30, due_date, DISCOUNT_TERM), (70, add_days(nowdate(), 30))])
+		self.assertEqual(flt(so.payment_schedule[0].discount), 2)
+
+		ai = submitted_advance_invoice(so, 30)
+
+		[row] = ai.payment_schedule
+		self.assertFalse(row.payment_term)
+		self.assertEqual(flt(row.discount), 0)
+		self.assertEqual(getdate(row.due_date), getdate(due_date))
+
+	def test_discount_term_is_refused(self):
+		make_single_term_template()
+		ai = make_advance_invoice(make_order(1000).name, args={"mode": "percentage", "percentage": 30})
+		ai.payment_schedule[0].payment_term = DISCOUNT_TERM  # Frappe fetches its discount on save
+
+		self.assertRaisesRegex(frappe.ValidationError, "early-payment discount", ai.insert)
 
 	def test_without_plan_or_template_credit_days_apply(self):
 		original = frappe.db.get_single_value("Advance Invoice Settings", "credit_days")
@@ -623,9 +663,16 @@ def make_item_tax_template():
 	return name
 
 
-def make_single_term_template():
-	term = "_Test Advance Invoice 14 days, 2 % in 7"
+def make_single_term_template(discount=2):
+	"""14 days net; with a discount, 2 % within 7 days."""
+	term = DISCOUNT_TERM if discount else "_Test Advance Invoice 14 days"
 	if not frappe.db.exists("Payment Term", term):
+		early_payment = {
+			"discount_type": "Percentage",
+			"discount": discount,
+			"discount_validity_based_on": "Day(s) after invoice date",
+			"discount_validity": 7,
+		}
 		frappe.get_doc(
 			{
 				"doctype": "Payment Term",
@@ -633,13 +680,10 @@ def make_single_term_template():
 				"due_date_based_on": "Day(s) after invoice date",
 				"credit_days": 14,
 				"invoice_portion": 100,
-				"discount_type": "Percentage",
-				"discount": 2,
-				"discount_validity_based_on": "Day(s) after invoice date",
-				"discount_validity": 7,
+				**(early_payment if discount else {}),
 			}
 		).insert()
-	template = "_Test Advance Invoice Single Term"
+	template = f"{term} only"
 	if not frappe.db.exists("Payment Terms Template", template):
 		frappe.get_doc(
 			{
@@ -697,6 +741,18 @@ class TestAdvanceInvoicePayment(IntegrationTestCase):
 		self.assertIn(fmt_money(50, currency="EUR"), warning)
 		self.assertIn(ai.title, warning)
 
+	def test_payment_ignores_the_discount_of_the_order(self):
+		# ERPNext would deduct 2 % of the whole order (23.80) from this part payment.
+		so = make_order(1000, payment_terms_template=make_single_term_template())
+		ai = submitted_advance_invoice(so, 30)
+
+		pe = make_payment_entry(ai.name)
+
+		self.assertEqual((pe.paid_amount, pe.received_amount), (357, 357))
+		self.assertFalse(pe.deductions)
+		self.assertEqual((pe.total_allocated_amount, pe.unallocated_amount), (357, 0))
+		self.assertEqual(getdate(pe.reference_date), getdate(nowdate()))
+
 	def test_unlinked_payment_against_order_goes_to_oldest_open_invoice(self):
 		so = make_order(1000)
 		oldest = submitted_advance_invoice(so, 20)
@@ -740,7 +796,7 @@ class TestAdvanceInvoicePayment(IntegrationTestCase):
 		# Two rows for the same order, as ERPNext makes them per payment term, are one order.
 		add_reference(pe, "Sales Order", ai.sales_order, 10)
 		make_single_term_template()
-		pe.references[-1].payment_term = "_Test Advance Invoice 14 days, 2 % in 7"
+		pe.references[-1].payment_term = DISCOUNT_TERM
 		pe.save()
 
 		# With a second order the whole payment would count towards the invoice.
