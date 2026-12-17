@@ -14,7 +14,7 @@ from erpnext.selling.doctype.sales_order.sales_order import make_sales_invoice
 from frappe.model.mapper import make_mapped_doc, map_docs
 from frappe.model.naming import NamingSeries
 from frappe.tests import IntegrationTestCase
-from frappe.utils import add_days, flt, fmt_money, formatdate, getdate, nowdate
+from frappe.utils import add_days, flt, fmt_money, formatdate, getdate, money_in_words, nowdate
 
 from erpnext_anzahlungsrechnung.advance_invoice.custom_fields import make_custom_fields
 from erpnext_anzahlungsrechnung.advance_invoice.payment_entry import get_oldest_open_advance_invoice
@@ -552,6 +552,42 @@ class TestAdvanceInvoiceCreation(IntegrationTestCase):
 		self.assertNotEqual(amended.title, ai.title)
 		self.assertEqual(amended.status, "Unpaid")
 
+	def test_duplicate_does_not_keep_the_posting_date(self):
+		self.assertTrue(frappe.get_meta("Advance Invoice").get_field("posting_date").no_copy)
+
+		ai = make_advance_invoice(make_order(1000).name, args={"mode": "percentage", "percentage": 50})
+		ai.posting_date = add_days(nowdate(), -5)
+		ai.insert()
+		duplicate = frappe.copy_doc(ai, ignore_no_copy=False)  # as the form does
+		duplicate.insert()
+
+		self.assertEqual(getdate(duplicate.posting_date), getdate(nowdate()))
+
+	def test_in_words_state_the_amount_of_the_invoice_not_of_the_order(self):
+		so = make_order(1000)
+		ai = submitted_advance_invoice(so, 30)
+
+		self.assertEqual(flt(ai.grand_total), 357)
+		self.assertEqual(ai.in_words, money_in_words(357, "EUR"))
+		self.assertEqual(ai.base_in_words, money_in_words(357, "EUR"))
+		self.assertNotEqual(ai.in_words, so.in_words)
+
+	def test_advance_invoice_needs_a_positive_net_total(self):
+		so = make_order(1000)
+		# The empty starting row of a new form.
+		empty = frappe.new_doc("Advance Invoice")
+		empty.sales_order = so.name
+		empty.append("items", {})
+		negative = make_advance_invoice(so.name, args={"mode": "items"})
+		negative.items[0].qty = -1
+		# A duplicate loses is_return but keeps the negative quantities.
+		storno = make_advance_return(submitted_advance_invoice(so, 50).name).insert()
+		duplicate = frappe.copy_doc(storno, ignore_no_copy=False)
+
+		for draft in (empty, negative, duplicate):
+			with self.assertRaisesRegex(frappe.ValidationError, "needs a positive amount"):
+				draft.insert()
+
 	def test_advances_cannot_exceed_the_order(self):
 		so = make_order(1000)
 		submitted_advance_invoice(so, 60)
@@ -749,6 +785,101 @@ class TestAdvanceInvoiceDueDate(IntegrationTestCase):
 		self.assertEqual(getdate(ai.due_date), getdate(add_days(ai.posting_date, 21)))
 		self.assertFalse(ai.payment_terms_template)
 
+	def test_template_picked_on_the_draft_is_kept_when_the_schedule_is_emptied(self):
+		ai = make_advance_invoice(make_order().name, args={"mode": "percentage", "percentage": 30})
+		ai.insert()
+		template = make_single_term_template(discount=0)
+
+		# The form clears the schedule when the posting date changes.
+		ai.payment_terms_template = template
+		ai.posting_date = add_days(nowdate(), 5)
+		ai.set("payment_schedule", [])
+		ai.save()
+
+		[row] = ai.payment_schedule
+		self.assertEqual(ai.payment_terms_template, template)
+		self.assertEqual(getdate(row.due_date), getdate(add_days(ai.posting_date, 14)))
+
+	def test_multi_row_template_picked_on_the_draft_is_refused_not_replaced(self):
+		ai = make_advance_invoice(make_order().name, args={"mode": "percentage", "percentage": 30})
+		ai.insert()
+
+		ai.payment_terms_template = make_two_term_template()
+		ai.set("payment_schedule", [])
+
+		self.assertRaisesRegex(frappe.ValidationError, "exactly one row", ai.save)
+
+	def test_discount_template_picked_on_the_draft_is_refused_not_replaced(self):
+		ai = make_advance_invoice(make_order().name, args={"mode": "percentage", "percentage": 30})
+		ai.insert()
+
+		ai.payment_terms_template = make_single_term_template()
+		ai.set("payment_schedule", [])
+
+		self.assertRaisesRegex(frappe.ValidationError, "early-payment discount", ai.save)
+
+	def test_creation_from_an_order_with_a_multi_row_template_takes_the_plan_row(self):
+		so = make_order(payment_terms_template=make_two_term_template())
+		self.assertEqual(len(so.payment_schedule), 2)
+
+		ai = make_advance_invoice(so.name, args={"mode": "percentage", "percentage": 30})
+		ai.insert()
+
+		[row] = ai.payment_schedule
+		self.assertEqual(getdate(row.due_date), getdate(so.payment_schedule[0].due_date))
+		self.assertIsNone(ai.payment_terms_template)
+
+	def test_draft_without_template_follows_the_order_after_a_date_change(self):
+		due_date = add_days(nowdate(), 20)
+		so = make_order(schedule=[(50, due_date), (50, add_days(nowdate(), 30))])
+		ai = make_advance_invoice(so.name, args={"mode": "percentage", "percentage": 30})
+		ai.insert()
+
+		ai.posting_date = add_days(nowdate(), 5)
+		ai.set("payment_schedule", [])
+		ai.save()
+
+		[row] = ai.payment_schedule
+		self.assertEqual(getdate(row.due_date), getdate(due_date))
+
+	def test_default_terms_of_the_customer_do_not_replace_the_order_rule(self):
+		for index, template in enumerate((make_single_term_template(discount=0), make_two_term_template())):
+			with self.subTest(template=template):
+				customer = frappe.get_doc(
+					{
+						"doctype": "Customer",
+						"customer_name": f"_Test Advance Invoice Customer Terms {index}",
+						"customer_group": "_Test Customer Group",
+						"territory": "_Test Territory",
+						"payment_terms": template,
+					}
+				).insert()
+				due_date = add_days(nowdate(), 20)
+				so = make_order(
+					customer=customer.name, schedule=[(50, due_date), (50, add_days(nowdate(), 30))]
+				)
+				ai = make_advance_invoice(so.name, args={"mode": "percentage", "percentage": 30})
+				ai.insert()
+
+				ai.posting_date = add_days(nowdate(), 5)
+				ai.set("payment_schedule", [])
+				ai.save()
+
+				[row] = ai.payment_schedule
+				self.assertEqual(getdate(row.due_date), getdate(due_date))
+				self.assertFalse(ai.payment_terms_template)
+
+	def test_due_date_changed_on_the_draft_survives_a_save(self):
+		ai = make_advance_invoice(make_order().name, args={"mode": "percentage", "percentage": 30})
+		ai.insert()
+		due_date = add_days(nowdate(), 45)
+
+		ai.payment_schedule[0].due_date = due_date
+		ai.save()
+
+		self.assertEqual(getdate(ai.payment_schedule[0].due_date), getdate(due_date))
+		self.assertEqual(getdate(ai.due_date), getdate(due_date))
+
 
 def make_item_tax_template():
 	name = "_Test Advance Invoice 7 % - _TC2"
@@ -797,6 +928,93 @@ def make_single_term_template(discount=2):
 			}
 		).insert()
 	return template
+
+
+def make_two_term_template():
+	"""50 % after 14 days, 50 % after 30 days."""
+	terms = {"_Test Advance Invoice 14 days": 14, "_Test Advance Invoice 30 days": 30}
+	for term, credit_days in terms.items():
+		if not frappe.db.exists("Payment Term", term):
+			frappe.get_doc(
+				{
+					"doctype": "Payment Term",
+					"payment_term_name": term,
+					"due_date_based_on": "Day(s) after invoice date",
+					"credit_days": credit_days,
+					"invoice_portion": 50,
+				}
+			).insert()
+	template = "_Test Advance Invoice 14 and 30 days"
+	if not frappe.db.exists("Payment Terms Template", template):
+		frappe.get_doc(
+			{
+				"doctype": "Payment Terms Template",
+				"template_name": template,
+				"terms": [{"payment_term": term, "invoice_portion": 50} for term in terms],
+			}
+		).insert()
+	return template
+
+
+def make_vat_accounts() -> tuple[str, str]:
+	"""Two VAT accounts: the first without a tax rate, the second with 5 %."""
+	parent_account = frappe.db.get_value("Account", VAT_ACCOUNT, "parent_account")
+	accounts = []
+	for account_name, tax_rate in (("_Test Advance Invoice VAT A", 0), ("_Test Advance Invoice VAT B", 5)):
+		account = f"{account_name} - _TC2"
+		if not frappe.db.exists("Account", account):
+			frappe.get_doc(
+				{
+					"doctype": "Account",
+					"account_name": account_name,
+					"parent_account": parent_account,
+					"company": COMPANY,
+					"account_type": "Tax",
+					"tax_rate": tax_rate,
+				}
+			).insert()
+		accounts.append(account)
+	return tuple(accounts)
+
+
+def make_vat_template(rates: dict) -> str:
+	"""Item Tax Template with the given rate per tax account."""
+	title = "_Test Advance Invoice VAT " + ", ".join(
+		f"{rate} on {account}" for account, rate in rates.items()
+	)
+	name = f"{title} - _TC2"
+	if not frappe.db.exists("Item Tax Template", name):
+		frappe.get_doc(
+			{
+				"doctype": "Item Tax Template",
+				"title": title,
+				"company": COMPANY,
+				"taxes": [{"tax_type": account, "tax_rate": rate} for account, rate in rates.items()],
+			}
+		).insert()
+	return name
+
+
+def make_vat_order(account_1: str, account_2: str, rates_1: dict, rates_2: dict):
+	"""Order of two lines (600 and 400 net) that take their VAT rates from Item Tax
+	Templates; the tax rows have rate 0."""
+	taxes = [
+		{"charge_type": "On Net Total", "account_head": account, "description": account, "rate": 0}
+		for account in dict.fromkeys((account_1, account_2))
+	]
+	items = [
+		{"item_code": ITEM, "qty": 1, "rate": 600, "item_tax_template": make_vat_template(rates_1)},
+		{"item_code": ITEM_2, "qty": 1, "rate": 400, "item_tax_template": make_vat_template(rates_2)},
+	]
+	return make_order(items=items, taxes=taxes)
+
+
+def deducted_rates(sales_order: str) -> dict:
+	"""The VAT rate per tax account that the final invoice states for the advance."""
+	si = make_sales_invoice(sales_order)
+	si.set_advances()
+	[payment] = get_advance_payments(si)
+	return {tax.account_head: tax.rate for tax in payment.taxes}
 
 
 class TestAdvanceInvoicePayment(IntegrationTestCase):
@@ -1027,6 +1245,29 @@ class TestAdvanceInvoiceReturn(IntegrationTestCase):
 		# A smaller credit would still count as cancelling the whole invoice.
 		self.assertRaisesRegex(frappe.ValidationError, "in full", storno.insert)
 
+	def test_cancellation_invoice_must_cancel_net_and_vat(self):
+		so = make_order(1000)
+		ai = submitted_advance_invoice(so, 50)
+		storno = make_advance_return(ai.name)
+		# The same gross (595) without VAT: another net amount.
+		storno.items[0].rate = flt(ai.grand_total)
+		storno.taxes[0].rate = 0
+
+		with self.assertRaisesRegex(frappe.ValidationError, "in full"):
+			storno.insert()
+		self.assertEqual(flt(storno.grand_total), -flt(ai.grand_total))
+
+	def test_cancellation_invoice_is_dated_today(self):
+		so = make_order(1000)
+		ai = make_advance_invoice(so.name, args={"mode": "percentage", "percentage": 50})
+		ai.posting_date = add_days(nowdate(), -5)
+		ai.insert()
+		ai.submit()
+
+		storno = make_advance_return(ai.name)
+
+		self.assertEqual(getdate(storno.posting_date), getdate(nowdate()))
+
 	def test_cancelled_invoice_leaves_the_amount_billed_in_advance(self):
 		so = make_order(1000)
 		ai = submitted_advance_invoice(so, 20)
@@ -1035,6 +1276,45 @@ class TestAdvanceInvoiceReturn(IntegrationTestCase):
 		ai.cancel()
 
 		self.assertEqual(advance_invoiced(so), 0)
+
+
+def make_user(email: str, *roles: str) -> str:
+	frappe.get_doc(
+		{
+			"doctype": "User",
+			"email": email,
+			"first_name": "Test",
+			"send_welcome_email": 0,
+			"roles": [{"role": role} for role in roles],
+		}
+	).insert()
+	return email
+
+
+class TestAdvanceInvoiceDialog(IntegrationTestCase):
+	def test_dialog_data_needs_read_permission_on_the_order(self):
+		so = make_order(1000)
+
+		with self.set_user("Guest"), self.assertRaises(frappe.PermissionError):
+			get_dialog_data(so.name)
+
+		with self.set_user("Administrator"):
+			self.assertEqual(get_dialog_data(so.name)["order_total"], 1190)
+
+	def test_dialog_data_needs_read_permission_on_advance_invoices(self):
+		so = make_order(1000)
+		submitted_advance_invoice(so, 30)
+		sales_user = make_user("advance-invoice-sales@example.com", "Sales User")
+		accounts_user = make_user("advance-invoice-accounts@example.com", "Sales User", "Accounts User")
+
+		# The sums are figures of Advance Invoices.
+		self.assertTrue(frappe.has_permission("Sales Order", "read", user=sales_user))
+		self.assertFalse(frappe.has_permission("Advance Invoice", "read", user=sales_user))
+		with self.set_user(sales_user), self.assertRaises(frappe.PermissionError):
+			get_dialog_data(so.name)
+
+		with self.set_user(accounts_user):
+			self.assertEqual(flt(get_dialog_data(so.name)["invoiced"]), 357)
 
 
 class TestAdvanceInvoiceClose(IntegrationTestCase):
@@ -1108,6 +1388,121 @@ class TestFinalInvoice(IntegrationTestCase):
 		# ERPNext moves the payment's reference to the invoice; still paid.
 		paid.reload()
 		self.assertEqual(paid.status, "Paid")
+
+	def test_unpaid_warning_shows_on_the_draft_only(self):
+		so = make_order(1000)
+		submitted_advance_invoice(so, 40)
+		si = make_sales_invoice(so.name)
+
+		def warnings(action):
+			frappe.clear_messages()
+			action()
+			return [m for m in frappe.get_message_log() if m.get("title") == "Unpaid Advance Invoice"]
+
+		self.assertEqual(len(warnings(si.insert)), 1)
+		self.assertEqual(len(warnings(si.submit)), 0)
+
+	def test_redone_final_invoice_ignores_payments_without_an_advance_invoice(self):
+		# Another customer: the payment stays unallocated, and the tests of this class share a transaction.
+		so = make_order(1000, customer=OTHER_CUSTOMER)
+		# A plain payment against the order, deducted on an invoice that is cancelled.
+		pe = get_payment_entry("Sales Order", so.name, party_amount=100)
+		pe.reference_no = "_Test plain payment"
+		pe.reference_date = nowdate()
+		pe.insert()
+		pe.submit()
+		first = make_sales_invoice(so.name)
+		first.set_advances()
+		first.insert()
+		first.submit()
+		first.cancel()
+
+		redone = make_sales_invoice(so.name)
+		frappe.clear_messages()
+		redone.insert()
+
+		self.assertFalse([m for m in frappe.get_message_log() if m.get("title") == "Payment not deducted"])
+
+	def test_redone_final_invoice_warns_about_the_payment_of_the_cancelled_one(self):
+		so = make_order(1000)
+		ai = submitted_advance_invoice(so, 50)
+		pe = pay(ai)
+
+		def make_final_invoice():
+			si = make_sales_invoice(so.name)
+			si.set_advances()
+			return si
+
+		def warnings(action):
+			frappe.clear_messages()
+			action()
+			return [
+				m["message"] for m in frappe.get_message_log() if m.get("title") == "Payment not deducted"
+			]
+
+		# The first final invoice of an order: nothing to warn about.
+		first = make_final_invoice()
+		self.assertEqual(warnings(first.insert), [])
+		first.submit()
+		first.cancel()
+
+		# ERPNext leaves the payment unallocated; only allocated payments are deducted.
+		redone = make_final_invoice()
+		self.assertFalse(redone.advances)
+		[message] = warnings(redone.insert)
+		self.assertIn(pe.name, message)
+		self.assertIn(ai.title, message)
+		self.assertIn(first.name, message)
+
+		# With the payment on the invoice there is nothing left to warn about.
+		deducting = make_sales_invoice(so.name)
+		deducting.only_include_allocated_payments = 0
+		deducting.set_advances()
+		self.assertEqual([row.reference_name for row in deducting.advances], [pe.name])
+		self.assertEqual(warnings(deducting.insert), [])
+
+		self.assertEqual(warnings(redone.submit), [])
+
+	def test_deducted_advance_states_the_rate_of_the_item_tax_template(self):
+		# The tax rows have rate 0; the accounts hold no or another rate.
+		vat_a, vat_b = make_vat_accounts()
+		so = make_vat_order(vat_a, vat_b, {vat_a: 19, vat_b: 0}, {vat_a: 0, vat_b: 7})
+		ai = submitted_advance_invoice(so, 50)
+		pay(ai)
+
+		self.assertEqual(deducted_rates(so.name), {vat_a: 19, vat_b: 7})
+
+	def test_deducted_advance_without_item_tax_template_states_the_rate_of_the_row(self):
+		vat_a, _vat_b = make_vat_accounts()
+		taxes = ({**VAT_19, "account_head": vat_a},)
+		ai = submitted_advance_invoice(make_order(1000, taxes=taxes), 50)
+		pay(ai)
+
+		self.assertEqual(deducted_rates(ai.sales_order), {vat_a: 19})
+
+	def test_deducted_advance_with_two_rates_on_one_account_keeps_the_fallback(self):
+		_vat_a, vat_b = make_vat_accounts()
+		so = make_vat_order(vat_b, vat_b, {vat_b: 19}, {vat_b: 7})
+		pay(submitted_advance_invoice(so, 50))
+
+		# The tax rate of the account.
+		self.assertEqual(deducted_rates(so.name), {vat_b: 5})
+
+	def test_not_applicable_rates_are_ignored(self):
+		vat_a, vat_b = make_vat_accounts()
+		so = make_vat_order(vat_a, vat_b, {vat_a: 19, vat_b: 0}, {vat_a: 0, vat_b: 7})
+		ai = submitted_advance_invoice(so, 50)
+		pay(ai)
+		first, second = (row.name for row in ai.items)
+		frappe.db.set_value(
+			"Advance Invoice Item", first, "item_tax_rate", json.dumps({vat_a: 19, vat_b: "N/A"})
+		)
+		frappe.db.set_value(
+			"Advance Invoice Item", second, "item_tax_rate", json.dumps({vat_a: "N/A", vat_b: "N/A"})
+		)
+
+		# Account A: 19 and "not applicable" are one rate. Account B: no rate, the tax rate of the account.
+		self.assertEqual(deducted_rates(so.name), {vat_a: 19, vat_b: 5})
 
 	def test_status_stays_paid_after_final_invoice_is_cancelled(self):
 		# Regression: the paid amount was read from the payment's references,

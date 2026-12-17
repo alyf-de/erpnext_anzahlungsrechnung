@@ -141,6 +141,9 @@ class AdvanceInvoice(SellingController):
 			# Before the e-invoice validation (a doc_events hook) builds the XML.
 			# A failed submit rolls the series counter back.
 			self.title = make_autoname(self.naming_series, doc=self)
+		# The terms come from the user or the order's rule, not from the customer's default:
+		# a default filled in here would replace the order's rule when the schedule is rebuilt.
+		self.dont_update_if_missing.append("payment_terms_template")
 		self.set_missing_values(for_validate=True)
 		self.validate_receivable_currency()
 		self.set_customer_address()
@@ -148,6 +151,10 @@ class AdvanceInvoice(SellingController):
 		# After the totals: both compare them.
 		if self.is_return:
 			self.validate_cancels_in_full()
+		elif flt(self.net_total) <= 0:
+			frappe.throw(_("An Advance Invoice needs a positive amount. Use Get Items from Sales Order."))
+		# The mapping copies the order's words.
+		self.set_total_in_words()
 		self.validate_with_sales_order()
 		self.validate_from_to_dates("from_date", "to_date")
 		self.set_payment_schedule()
@@ -239,7 +246,9 @@ class AdvanceInvoice(SellingController):
 
 	def set_payment_schedule(self):
 		"""Always exactly one row; the e-invoice reads the due date only from there."""
-		if not self.is_return and not self.payment_schedule:
+		# A template on the draft is the user's choice: the standard code builds from it.
+		# The order's rule applies at creation (see make_advance_invoice), and without a template.
+		if not self.is_return and not self.payment_schedule and not self.payment_terms_template:
 			self.set_due_date_from_sales_order()
 
 		for row in self.payment_schedule:
@@ -317,9 +326,13 @@ class AdvanceInvoice(SellingController):
 	def validate_cancels_in_full(self):
 		"""A submitted return clears the whole original, so it must credit all of it."""
 		original = frappe.db.get_value(
-			"Advance Invoice", self.return_against, ["title", "grand_total"], as_dict=True
+			"Advance Invoice", self.return_against, ["title", "grand_total", "net_total"], as_dict=True
 		)
-		if flt(self.grand_total + original.grand_total, self.precision("grand_total")) != 0:
+		# Net as well: the same gross can split into another net and VAT.
+		if any(
+			flt(self.get(fieldname) + original.get(fieldname), self.precision(fieldname)) != 0
+			for fieldname in ("grand_total", "net_total")
+		):
 			frappe.throw(
 				_("A Cancellation Invoice must cancel {0} in full: {1}.").format(
 					original.title, fmt_money(-original.grand_total, currency=self.currency)
@@ -529,6 +542,8 @@ def get_dialog_data(sales_order: str) -> dict:
 	"""Prefill and info line for the "Create Advance Invoice" dialog."""
 	order = frappe.get_doc("Sales Order", sales_order)
 	order.check_permission("read")
+	# The sums below are figures of Advance Invoices.
+	frappe.has_permission("Advance Invoice", "read", throw=True)
 
 	advances = get_invoiced_advances(sales_order)
 	if len(order.payment_schedule) > 1:
@@ -613,7 +628,9 @@ def make_advance_invoice(
 		target.run_method("set_missing_values")
 		target.run_method("calculate_taxes_and_totals")
 
+		# The mapping copied the order's template; the order's rule decides here.
 		target.set("payment_schedule", [])
+		target.set_due_date_from_sales_order()
 		target.set_payment_schedule()
 		target.set_due_date()
 

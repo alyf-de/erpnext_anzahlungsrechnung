@@ -21,6 +21,7 @@ from erpnext_anzahlungsrechnung.erpnext_anzahlungsrechnung.doctype.advance_invoi
 def validate(doc, method=None):
 	set_advance_invoice_on_advances(doc)
 	warn_about_unpaid_advance_invoices(doc)
+	warn_about_payments_of_cancelled_invoices(doc)
 
 
 def update_advance_invoice_status(doc, method=None):
@@ -81,17 +82,26 @@ def get_vat_share(advance_invoice: str, gross: float, precision: int) -> list[fr
 		fields=["net_amount", "item_tax_rate"],
 	)
 
+	def line_rates(row):
+		"""The rate of each item for the row: an Item Tax Template sets it per account."""
+		return [json.loads(item.item_tax_rate or "{}").get(row.account_head, row.rate) for item in items]
+
 	def net_amount(row):
-		"""Net of the items the row taxes: an Item Tax Template sets the rate per account."""
 		# ponytail: two percentage rows on the same items (a surcharge) each state that net.
-		rates = [json.loads(item.item_tax_rate or "{}").get(row.account_head, row.rate) for item in items]
-		return sum(item.net_amount for item, rate in zip(items, rates, strict=True) if flt(rate))
+		return sum(item.net_amount for item, rate in zip(items, line_rates(row), strict=True) if flt(rate))
+
+	def vat_rate(row):
+		"""The rate saved on the lines if they agree on one (0 and "N/A" do not count);
+		else the row's, else the account's."""
+		saved_rates = {flt(rate) for rate in line_rates(row)} - {0}
+		if len(saved_rates) == 1:
+			return saved_rates.pop()
+		return flt(row.rate) or flt(frappe.get_cached_value("Account", row.account_head, "tax_rate"))
 
 	return [
 		frappe._dict(
 			description=row.description,
-			# Rows taxed through Item Tax Templates have rate 0; the account knows it.
-			rate=flt(row.rate) or flt(frappe.get_cached_value("Account", row.account_head, "tax_rate")),
+			rate=vat_rate(row),
 			account_head=row.account_head,
 			tax_amount=flt(row.tax_amount_after_discount_amount * share, precision),
 			net_amount=flt(net_amount(row) * share, precision),
@@ -155,7 +165,8 @@ def get_unpaid_advance_invoices(doc) -> list:
 
 def warn_about_unpaid_advance_invoices(doc):
 	# A credit note deducts no advances; the warning would be misleading.
-	if doc.is_return:
+	# On the draft only, not again on submit.
+	if doc.is_return or doc.docstatus != 0:
 		return
 
 	unpaid = get_unpaid_advance_invoices(doc)
@@ -179,3 +190,69 @@ def warn_about_unpaid_advance_invoices(doc):
 		title=_("Unpaid Advance Invoice"),
 		indicator="orange",
 	)
+
+
+def warn_about_payments_of_cancelled_invoices(doc):
+	"""ERPNext leaves the payment unallocated when a final invoice that deducted it
+	is cancelled, and the next final invoice does not pick it up again."""
+	if doc.is_return or doc.docstatus != 0:
+		return
+
+	sales_orders = list({row.sales_order for row in doc.items if row.sales_order})
+	if not sales_orders:
+		return
+
+	advance_invoices = dict(
+		frappe.get_all(
+			"Advance Invoice",
+			filters={"sales_order": ("in", sales_orders), "docstatus": 1},
+			fields=["name", "title"],
+			as_list=True,
+		)
+	)
+	# An empty list would match every payment without an Advance Invoice.
+	if not advance_invoices:
+		return
+
+	payments = frappe.get_all(
+		"Payment Entry",
+		filters={
+			"advance_invoice": ("in", list(advance_invoices)),
+			"docstatus": 1,
+			"unallocated_amount": (">", 0),
+		},
+		fields=["name", "advance_invoice"],
+	)
+	# Else the query below would run with an empty list.
+	if not payments:
+		return
+
+	# A cancelled invoice keeps its rows; the latest one deducted the payment last.
+	cancelled_invoice = dict(
+		frappe.get_all(
+			"Sales Invoice Advance",
+			filters={
+				"reference_type": "Payment Entry",
+				"reference_name": ("in", [payment.name for payment in payments]),
+				"docstatus": 2,
+			},
+			fields=["reference_name", "parent"],
+			order_by="creation asc",
+			as_list=True,
+		)
+	)
+
+	deducted_here = {row.reference_name for row in doc.advances}
+	lines = [
+		_(
+			"Payment {0} for Advance Invoice {1} was deducted on the cancelled Sales Invoice {2} and is not deducted on this invoice."
+		).format(payment.name, advance_invoices[payment.advance_invoice], cancelled_invoice[payment.name])
+		for payment in payments
+		if payment.name in cancelled_invoice and payment.name not in deducted_here
+	]
+	if lines:
+		frappe.msgprint(
+			"<ul><li>" + "</li><li>".join(lines) + "</li></ul>",
+			title=_("Payment not deducted"),
+			indicator="orange",
+		)

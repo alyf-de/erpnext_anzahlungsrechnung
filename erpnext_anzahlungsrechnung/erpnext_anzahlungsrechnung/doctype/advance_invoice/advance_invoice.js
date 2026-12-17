@@ -198,14 +198,15 @@ erpnext_anzahlungsrechnung.advance_invoice.AdvanceInvoiceController = class Adva
 
 	posting_date() {
 		super.posting_date();
-		// The server sets the due date from the order again on save.
+		// The server rebuilds it on save: from the template of the draft, else by the rule of the order.
 		this.frm.clear_table("payment_schedule");
 		this.frm.refresh_field("payment_schedule");
 	}
 
 	add_get_items_button() {
 		const doc = this.frm.doc;
-		if (doc.docstatus === 0 && doc.sales_order) {
+		// A Cancellation Invoice mirrors its original; the order's lines would replace them.
+		if (doc.docstatus === 0 && doc.sales_order && !doc.is_return) {
 			this.frm.add_custom_button(__("Get Items from Sales Order"), () =>
 				this.get_items_from_sales_order()
 			);

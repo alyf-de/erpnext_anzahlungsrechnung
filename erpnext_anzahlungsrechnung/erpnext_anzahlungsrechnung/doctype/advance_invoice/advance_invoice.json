@@ -175,7 +175,8 @@
    "in_standard_filter": 1,
    "label": "Sales Order",
    "options": "Sales Order",
-   "reqd": 1
+   "reqd": 1,
+   "search_index": 1
   },
   {
    "fieldname": "po_no",
@@ -213,6 +214,7 @@
    "fieldname": "posting_date",
    "fieldtype": "Date",
    "label": "Posting Date",
+   "no_copy": 1,
    "reqd": 1,
    "search_index": 1
   },
@@ -819,7 +821,7 @@
    "link_fieldname": "advance_invoice"
   }
  ],
- "modified": "2026-12-17 16:43:22.101388",
+ "modified": "2026-12-17 17:55:45.502389",
  "modified_by": "Administrator",
  "module": "ERPNext Anzahlungsrechnung",
  "name": "Advance Invoice",
