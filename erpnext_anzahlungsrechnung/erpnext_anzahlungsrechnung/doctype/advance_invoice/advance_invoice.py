@@ -323,6 +323,10 @@ class AdvanceInvoice(SellingController):
 			)
 
 	def validate_with_sales_order(self):
+		# Company, customer and currency are fetched from the order (fetch_from), but not
+		# when a saved draft is submitted, so they are checked too. The price list is not.
+		# ponytail: customer_name and tax_id follow the customer only while the field
+		# sales_order stays above customer in the form: links are fetched in field order.
 		sales_order = frappe.db.get_value(
 			"Sales Order", self.sales_order, ["company", "customer", "currency"], as_dict=True
 		)
@@ -332,6 +336,13 @@ class AdvanceInvoice(SellingController):
 			frappe.throw(_("Customer must match Sales Order {0}").format(self.sales_order))
 		if sales_order.currency != self.currency:
 			frappe.throw(_("Currency must match Sales Order {0}").format(self.sales_order))
+		for row in self.items:
+			if row.sales_order and row.sales_order != self.sales_order:
+				frappe.throw(
+					_(
+						"Row {0} belongs to Sales Order {1}. Use Get Items from Sales Order to replace the items."
+					).format(row.idx, row.sales_order)
+				)
 		if not self.is_return:
 			validate_not_fully_billed(self.sales_order)
 			self.validate_order_limit()
@@ -667,6 +678,8 @@ def get_percentage_items(sales_order, percentage: float) -> list[dict]:
 		tax_rates = get_tax_rates(template) if template and len(net_by_template) > 1 else ""
 		items.append(
 			{
+				# Like the rows of the "items" mode: validate_with_sales_order checks them.
+				"sales_order": sales_order.name,
 				"item_name": item_name,
 				"description": f"{description} ({tax_rates})" if tax_rates else description,
 				"qty": 1,

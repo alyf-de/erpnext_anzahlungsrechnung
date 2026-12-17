@@ -63,6 +63,7 @@
    "in_list_view": 1,
    "label": "Item Code",
    "options": "Item",
+   "read_only": 1,
    "search_index": 1
   },
   {
@@ -83,7 +84,8 @@
    "fieldtype": "Link",
    "in_list_view": 1,
    "label": "UOM",
-   "options": "UOM"
+   "options": "UOM",
+   "read_only": 1
   },
   {
    "fetch_from": "item_code.stock_uom",
@@ -97,7 +99,8 @@
    "default": "1",
    "fieldname": "conversion_factor",
    "fieldtype": "Float",
-   "label": "UOM Conversion Factor"
+   "label": "UOM Conversion Factor",
+   "read_only": 1
   },
   {
    "fieldname": "stock_qty",
@@ -400,7 +403,7 @@
  "istable": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-14 21:49:45.720436",
+ "modified": "2026-12-16 19:52:00.123914",
  "modified_by": "Administrator",
  "module": "ERPNext Anzahlungsrechnung",
  "name": "Advance Invoice Item",

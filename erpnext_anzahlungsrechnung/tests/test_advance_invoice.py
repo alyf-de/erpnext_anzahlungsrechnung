@@ -365,14 +365,43 @@ class TestAdvanceInvoiceCreation(IntegrationTestCase):
 		with self.assertRaises(frappe.ValidationError):
 			ai.insert()
 
-	def test_currency_must_match_the_order(self):
-		# The limit compares net totals of order and invoices.
-		so = make_order(1000, currency="USD", conversion_rate=0.9)
+	def test_company_customer_currency_and_price_list_come_from_the_order(self):
+		so = make_order(1000, customer=USD_CUSTOMER, currency="USD", conversion_rate=0.9)
 		ai = make_advance_invoice(so.name, args={"mode": "percentage", "percentage": 50})
+		ai.company = "_Test Company"
+		ai.customer = CUSTOMER
 		ai.currency = "EUR"
-		ai.conversion_rate = 1
+		ai.selling_price_list = "Standard Selling"
 
-		self.assertRaisesRegex(frappe.ValidationError, "Currency must match", ai.insert)
+		ai.insert()
+
+		self.assertEqual(
+			(ai.company, ai.customer, ai.currency, ai.selling_price_list),
+			(COMPANY, USD_CUSTOMER, "USD", so.selling_price_list),
+		)
+		self.assertNotEqual(so.selling_price_list, "Standard Selling")
+
+	def test_submit_refuses_a_customer_that_is_not_the_one_of_the_order(self):
+		# Submitting a saved draft does not fetch from the order again.
+		ai = make_advance_invoice(make_order(1000).name, args={"mode": "items"})
+		ai.insert()
+		ai.customer = OTHER_CUSTOMER
+
+		self.assertRaisesRegex(frappe.ValidationError, "Customer must match", ai.submit)
+
+	def test_lines_of_another_order_are_refused(self):
+		ai = make_advance_invoice(make_order(1000).name, args={"mode": "items"})
+		ai.insert()
+		ai.sales_order = make_order(1000).name
+
+		self.assertRaisesRegex(frappe.ValidationError, "belongs to Sales Order", ai.save)
+
+	def test_percentage_lines_of_another_order_are_refused(self):
+		ai = make_advance_invoice(make_order(1000).name, args={"mode": "percentage", "percentage": 50})
+		ai.insert()
+		ai.sales_order = make_order(1000).name
+
+		self.assertRaisesRegex(frappe.ValidationError, "belongs to Sales Order", ai.save)
 
 	def test_percentage_scales_actual_charges(self):
 		freight = {

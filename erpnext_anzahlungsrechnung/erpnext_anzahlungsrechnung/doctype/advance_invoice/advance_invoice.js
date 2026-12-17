@@ -42,13 +42,54 @@ erpnext_anzahlungsrechnung.advance_invoice.AdvanceInvoiceController = class Adva
 			filters: { link_doctype: "Customer", link_name: doc.customer },
 		}));
 
-		frm.set_query("sales_order", (doc) => ({
-			filters: { customer: doc.customer, company: doc.company, docstatus: 1 },
+		// Not by company: the order sets it, together with everything else. The same
+		// statuses as the button on the Sales Order; "Completed" is billed in full.
+		frm.set_query("sales_order", () => ({
+			filters: {
+				docstatus: 1,
+				per_billed: ["<", 100],
+				status: ["not in", ["Closed", "On Hold"]],
+			},
 		}));
+	}
+
+	// Company, customer, currency and price list are fetched from the Sales Order, and
+	// the lines keep its prices. ERPNext's pricing calls would only move them away from
+	// the order, and they refuse a DocType that is not ERPNext's own.
+	customer() {}
+
+	apply_price_list() {
+		// ERPNext recalculates with the reply, e.g. after a change of the exchange rate.
+		this.calculate_taxes_and_totals();
+	}
+
+	apply_pricing_rule(item, calculate_taxes_and_totals) {
+		if (calculate_taxes_and_totals) this.calculate_taxes_and_totals();
+	}
+
+	// ERPNext would set currency and rate from the customer's default, taxes, terms and
+	// letter head from the company, and the company address. On a copy that would
+	// leave the amounts of the order's currency at rate 1. The order, through the
+	// mapping, and set_missing_values on the server supply them.
+	company() {}
+
+	onload_post_render() {
+		super.onload_post_render();
+		// ERPNext shows "Add Multiple" there, whatever cannot_add_rows says.
+		this.frm
+			.get_field("items")
+			.grid.wrapper.find(".grid-add-multiple-rows")
+			.addClass("hidden");
 	}
 
 	refresh() {
 		super.refresh();
+		// Lines come from the order (Get Items from Sales Order); they can be reduced
+		// or removed, not added.
+		this.frm.set_df_property("items", "cannot_add_rows", true);
+		// A wrong order means discarding the draft. Set both ways: the form's docfield
+		// copy lasts until reload.
+		this.frm.set_df_property("sales_order", "read_only", this.has_items() ? 1 : 0);
 		const doc = this.frm.doc;
 		const method = erpnext_anzahlungsrechnung.advance_invoice.METHOD;
 
@@ -129,15 +170,30 @@ erpnext_anzahlungsrechnung.advance_invoice.AdvanceInvoiceController = class Adva
 			.then(() => this.frm.reload_doc());
 	}
 
-	customer() {
-		if (this.frm.doc.customer) {
-			erpnext.utils.get_party_details(this.frm);
+	sales_order() {
+		// refresh does not run when the order is picked or cleared.
+		if (this.frm.doc.sales_order) {
+			this.add_get_items_button();
+			// The order is read-only once there are lines: nothing to replace.
+			erpnext_anzahlungsrechnung.advance_invoice.show_dialog(this.frm);
+		} else {
+			this.frm.remove_custom_button(__("Get Items from Sales Order"));
 		}
 	}
 
-	sales_order() {
-		// refresh does not run when the order is picked.
-		this.add_get_items_button();
+	// The empty starting row of a new form does not count.
+	has_items() {
+		return (this.frm.doc.items || []).some((row) => row.item_code || row.description);
+	}
+
+	get_items_from_sales_order() {
+		const show_dialog = () => erpnext_anzahlungsrechnung.advance_invoice.show_dialog(this.frm);
+		if (this.has_items()) {
+			// The server replaces the lines of the draft.
+			frappe.confirm(__("Replace the items of this draft?"), show_dialog);
+		} else {
+			show_dialog();
+		}
 	}
 
 	posting_date() {
@@ -150,19 +206,9 @@ erpnext_anzahlungsrechnung.advance_invoice.AdvanceInvoiceController = class Adva
 	add_get_items_button() {
 		const doc = this.frm.doc;
 		if (doc.docstatus === 0 && doc.sales_order) {
-			this.frm.add_custom_button(__("Get Items from Sales Order"), () => {
-				const show_dialog = () =>
-					erpnext_anzahlungsrechnung.advance_invoice.show_dialog(this.frm);
-				const has_items = (doc.items || []).some(
-					(row) => row.item_code || row.description
-				);
-				if (has_items) {
-					// The server replaces the lines of the draft.
-					frappe.confirm(__("Replace the items of this draft?"), show_dialog);
-				} else {
-					show_dialog();
-				}
-			});
+			this.frm.add_custom_button(__("Get Items from Sales Order"), () =>
+				this.get_items_from_sales_order()
+			);
 		}
 	}
 };
