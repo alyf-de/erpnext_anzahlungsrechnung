@@ -84,7 +84,7 @@
   },
   {
    "default": "0",
-   "description": "Adds a column to the <b>Sales Order</b> list with a bar showing the share of the order total that was billed in advance.",
+   "description": "In the column <i>% Amount Billed</i> of the <b>Sales Order</b> list, a lighter segment of the bar shows how far the amount invoiced in advance reaches beyond what final invoices have billed. Takes effect when the page is reloaded.",
    "fieldname": "show_advance_in_sales_order_list",
    "fieldtype": "Check",
    "label": "Show Advance Invoiced in Sales Order List"
@@ -119,7 +119,7 @@
  "issingle": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-17 23:19:54.783030",
+ "modified": "2026-12-18 01:06:10.788358",
  "modified_by": "Administrator",
  "module": "ERPNext Anzahlungsrechnung",
  "name": "Advance Invoice Settings",

@@ -145,6 +145,8 @@ before_uninstall = "erpnext_anzahlungsrechnung.advance_invoice.custom_fields.bef
 # 	"Event": "frappe.desk.doctype.event.event.has_permission",
 # }
 
+extend_bootinfo = "erpnext_anzahlungsrechnung.advance_invoice.sales_order.extend_bootinfo"
+
 # Document Events
 # ---------------
 # Hook on document methods and events

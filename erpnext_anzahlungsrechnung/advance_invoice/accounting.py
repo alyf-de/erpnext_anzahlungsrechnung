@@ -137,7 +137,7 @@ def sync_vat_entries(payment_entry_name: str, create_receipt: bool = False):
 	)
 	# ponytail: each release is computed per row, like the VAT the final invoice states, so when
 	# several invoices, or several rows of one invoice, consume one payment, a cent can remain on
-	# the VAT account. Give the last release the remainder if that ever matters.
+	# the VAT account (and the advance and clearing accounts). Give the last release the remainder.
 	releases = get_release_entries(receipt)
 	missing = {}
 	for (doctype, name), amounts in get_consumed(pe).items():

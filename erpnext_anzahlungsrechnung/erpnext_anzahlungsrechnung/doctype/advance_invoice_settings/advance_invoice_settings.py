@@ -7,8 +7,6 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 
-from erpnext_anzahlungsrechnung.advance_invoice.custom_fields import make_custom_fields
-
 PLACEHOLDERS = ("percentage", "sales_order", "order_date", "po_no")
 
 
@@ -64,11 +62,6 @@ class AdvanceInvoiceSettings(Document):
 							row.idx, account, row.company
 						)
 					)
-
-	def on_update(self):
-		if self.has_value_changed("show_advance_in_sales_order_list"):
-			# The custom field's in_list_view follows the setting.
-			make_custom_fields()
 
 
 def has_only_placeholders(text: str) -> bool:

@@ -35,6 +35,8 @@ CUSTOM_FIELDS = {
 			"options": "currency",
 			"insert_after": "advance_paid",
 			"depends_on": "eval:doc.advance_invoiced",
+			# The list shows it in the bar of "% Amount Billed" (sales_order_list.js).
+			"in_list_view": 0,
 			"read_only": 1,
 			"no_copy": 1,
 			"print_hide": 1,
@@ -60,10 +62,7 @@ SALES_INVOICE_DEFAULTS = ("allocate_advances_automatically", "only_include_alloc
 
 
 def make_custom_fields():
-	# in_list_view follows Advance Invoice Settings, also on migrate.
-	in_list_view = frappe.db.get_single_value("Advance Invoice Settings", "show_advance_in_sales_order_list")
-	sales_order_field = {**CUSTOM_FIELDS["Sales Order"][0], "in_list_view": in_list_view}
-	create_custom_fields({**CUSTOM_FIELDS, "Sales Order": [sales_order_field]})
+	create_custom_fields(CUSTOM_FIELDS)
 
 
 def make_property_setters():

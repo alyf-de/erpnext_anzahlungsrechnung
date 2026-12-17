@@ -22,6 +22,7 @@ from erpnext_anzahlungsrechnung.advance_invoice.sales_invoice import (
 	get_advance_payments,
 	get_unpaid_advance_invoices,
 )
+from erpnext_anzahlungsrechnung.advance_invoice.sales_order import extend_bootinfo
 from erpnext_anzahlungsrechnung.erpnext_anzahlungsrechnung.doctype.advance_invoice.advance_invoice import (
 	get_dialog_data,
 	make_advance_invoice,
@@ -1524,22 +1525,40 @@ class TestAdvanceInvoiceClose(IntegrationTestCase):
 
 
 class TestSalesOrderListColumn(IntegrationTestCase):
-	def test_column_follows_the_setting(self):
-		def show_column(value):
+	def test_list_script_learns_the_setting_at_boot(self):
+		def show_bar(value):
 			settings = frappe.get_single("Advance Invoice Settings")
 			settings.show_advance_in_sales_order_list = value
 			settings.save()
 
 		original = frappe.db.get_single_value("Advance Invoice Settings", "show_advance_in_sales_order_list")
-		self.addCleanup(show_column, original)
+		self.addCleanup(show_bar, original)
+		self.assertIn(
+			"erpnext_anzahlungsrechnung.advance_invoice.sales_order.extend_bootinfo",
+			frappe.get_hooks("extend_bootinfo"),
+		)
 
 		for value in (1, 0):
-			show_column(value)
-			self.assertEqual(frappe.get_meta("Sales Order").get_field("advance_invoiced").in_list_view, value)
+			show_bar(value)
+			bootinfo = frappe._dict()
+			extend_bootinfo(bootinfo)
+			self.assertEqual(bootinfo.show_advance_in_sales_order_list, value)
 
-		show_column(1)
-		make_custom_fields()  # as on migrate
-		self.assertEqual(frappe.get_meta("Sales Order").get_field("advance_invoiced").in_list_view, 1)
+	def test_advance_invoiced_stays_out_of_the_list_view(self):
+		# The bar is drawn in the column "% Amount Billed"; migrate removes the old column.
+		original = frappe.db.get_single_value("Advance Invoice Settings", "show_advance_in_sales_order_list")
+		self.addCleanup(
+			frappe.db.set_single_value,
+			"Advance Invoice Settings",
+			"show_advance_in_sales_order_list",
+			original,
+		)
+		frappe.db.set_single_value("Advance Invoice Settings", "show_advance_in_sales_order_list", 1)
+		frappe.db.set_value("Custom Field", "Sales Order-advance_invoiced", "in_list_view", 1)
+
+		make_custom_fields()
+
+		self.assertEqual(frappe.get_meta("Sales Order").get_field("advance_invoiced").in_list_view, 0)
 
 	def test_form_learns_whether_to_show_the_payment_buttons_of_erpnext(self):
 		def show_buttons(value):

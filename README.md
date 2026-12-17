@@ -14,7 +14,7 @@ An **Advance Invoice** is a complete invoice with its own number series that is 
 
 Statuses: an Advance Invoice is "Unpaid", "Partly Paid", "Overdue" or "Paid", "Return Issued" once it has a cancellation invoice (which itself has the status "Return"). An invoice with an outstanding amount becomes "Closed" while its Sales Order is fully billed; _Close_ on the form does the same for one that will not be paid although the order is not fully billed, and _Re-open_ undoes it.
 
-The **Sales Order** shows the amount billed in advance (_Advance Invoiced_: the grand totals of its Advance Invoices without those cancelled). Optionally the Sales Order list gets a column with a bar for the share of the order total, see the settings below.
+The **Sales Order** shows the amount billed in advance (_Advance Invoiced_: the grand totals of its Advance Invoices without those cancelled). Optionally the bar of the column _% Amount Billed_ in the Sales Order list also shows the advance, see the settings below.
 
 The final invoice states each deducted payment with the VAT contained in it, as German VAT law requires:
 
@@ -33,7 +33,7 @@ Install the app, then open **Advance Invoice Settings**:
 | _Book VAT on Advance Payments_ | See below. Off by default. |
 | _Booking Method_ | How the VAT of a payment is booked: "Customer Account" (default) or "Clearing Account". See below. |
 | _Accounts_ | For the method "Clearing Account": advance account and clearing account per tax account. |
-| _Show Advance Invoiced in Sales Order List_ | Adds a column to the **Sales Order** list with a bar showing the share of the order total billed in advance. Off by default. |
+| _Show Advance Invoiced in Sales Order List_ | In the **Sales Order** list, ERPNext's bar in the column _% Amount Billed_ (green: billed by final invoices) gets a lighter extension: it shows how far the amount invoiced in advance reaches beyond what final invoices have billed. Shown only where that column is shown; takes effect when the page is reloaded. Off by default. |
 | _Show ERPNext's Payment Buttons on the Sales Order_ | Off by default: the **Sales Order** form then hides ERPNext's _Create → Payment_ and _Create → Payment Request_, which do not know the Advance Invoice. Payments for an order are created from its Advance Invoice. |
 
 Installing the app sets two defaults of **Sales Invoice** for the whole site: advances are allocated automatically, and only payments allocated to the order are fetched. Without them a final invoice does not deduct the advances by itself.
@@ -60,7 +60,7 @@ Example: an Advance Invoice of 3,000 plus 19 % VAT, paid in full with 3,570.
 
 Changing the method affects payments submitted from then on. An advance that is already booked is released by the method it was booked with, but a "Clearing Account" release takes its accounts from the current _Accounts_ table: changing the table while advances are open moves their release to the new accounts, and a removed row blocks submitting, cancelling or unreconciling the Sales Invoice that consumes the payment until it is restored.
 
-In both methods the VAT is in the period of the payment. Each release books the VAT that the final invoice states for the payment, on paper and in the e-invoice; the receipt is calculated the same way for the whole payment. If several invoices, or several rows of one invoice, consume one payment, the releases can differ from the receipt by a cent, which stays on the VAT account. The booking follows the payment: if its Advance Invoice was cancelled, the VAT stays booked until the payment is deducted or cancelled. A refund through a separate outgoing payment does not release it and needs a manual Journal Entry.
+In both methods the VAT is in the period of the payment. Each release books the VAT that the final invoice states for the payment, on paper and in the e-invoice; the receipt is calculated the same way for the whole payment. If several invoices, or several rows of one invoice, consume one payment, the releases can differ from the receipt by a cent, which stays on the VAT account (with "Clearing Account" also on the advance and clearing accounts). The booking follows the payment: if its Advance Invoice was cancelled, the VAT stays booked until the payment is deducted or cancelled. A refund through a separate outgoing payment does not release it and needs a manual Journal Entry.
 
 Recommended **Company** settings for the method "Customer Account": _Book Advance Payments in Separate Party Account_ (the net advance then sits on a liability account) and _Reconciliation Takes Effect On_ = "Oldest Of Invoice Or Advance".
 
