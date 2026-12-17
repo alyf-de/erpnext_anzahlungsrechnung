@@ -107,8 +107,6 @@ def sync_vat_entries(payment_entry_name: str, create_receipt: bool = False):
 			)
 			for rows in zip(*shares, strict=True)
 		]
-		# A payment or share of a few cents can round to no VAT; a zero line is not postable.
-		vat_rows = [row for row in vat_rows if row.tax_amount]
 		return without_zero_lines(get_receipt_lines(pe, vat_rows, precision), precision) if vat_rows else []
 
 	title = frappe.db.get_value("Advance Invoice", pe.advance_invoice, "title")

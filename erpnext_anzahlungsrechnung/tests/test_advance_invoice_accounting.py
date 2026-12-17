@@ -379,6 +379,13 @@ class TestAdvanceVat(IntegrationTestCase):
 	def test_final_invoice_cancelled_and_redone_nets_to_zero(self):
 		assert_redone_final_invoice_nets_to_zero(self, None)
 
+	def test_share_without_vat_releases_nothing(self):
+		pe, receipt, releases = consume_with_a_share_without_vat()
+
+		self.assertEqual(len(releases), 1)
+		for account in (VAT_7_ACCOUNT, pe.paid_from):
+			self.assertEqual(balance([receipt, *releases], account), 0)
+
 	def test_separate_advance_account_gets_the_party_line(self):
 		make_advance_account()
 		for fieldname, value in (
@@ -665,6 +672,13 @@ class TestClearingAccountMethod(IntegrationTestCase):
 	def test_final_invoice_cancelled_and_redone_nets_to_zero(self):
 		assert_redone_final_invoice_nets_to_zero(self, CLEARING_ACCOUNT)
 
+	def test_share_without_vat_releases_its_net(self):
+		_pe, receipt, releases = consume_with_a_share_without_vat()
+
+		self.assertEqual(len(releases), 2)
+		for account in (VAT_7_ACCOUNT, ADVANCES_7, CLEARING_ACCOUNT):
+			self.assertEqual(balance([receipt, *releases], account), 0)
+
 	def test_missing_tax_account_refuses_the_payment(self):
 		set_clearing_method({VAT_7_ACCOUNT: ADVANCES_7})
 		ai = submitted_advance_invoice(make_order(1000))
@@ -751,6 +765,18 @@ def assert_redone_final_invoice_nets_to_zero(test, offset_account):
 	test.assertEqual(release.cheque_no, redone.name)
 	for account in (VAT_ACCOUNT, offset_account or pe.paid_from):
 		test.assertEqual(balance([receipt, release.name], account), 0)
+
+
+def consume_with_a_share_without_vat():
+	"""An Advance Invoice of 1.07 incl. 0.07 VAT at 7 %, paid in full and consumed by
+	two final invoices: 1.00, then 0.07, whose VAT share rounds to 0 (its net to 0.07).
+	Returns the payment, its receipt and its releases."""
+	so = make_order(2, taxes=({**VAT_19, "account_head": VAT_7_ACCOUNT, "rate": 7},))
+	pe = pay(submitted_advance_invoice(so, 50))
+	final_invoice(so, allocated=1, qty=1)
+	final_invoice(so, qty=1)
+	receipt = receipt_entry(pe.name)
+	return pe, receipt, [release.name for release in release_entries(receipt)]
 
 
 def set_clearing_method(advance_accounts: dict):

@@ -654,6 +654,8 @@ def make_advance_invoice(
 	"Get Items from Sales Order", maps into the open draft) and through
 	``frappe.flags.args`` from ``frappe.model.open_mapped_doc`` (Sales Order).
 	"""
+	# Before anything about the order is told; get_mapped_doc checks it only later.
+	frappe.has_permission("Sales Order", "read", source_name, throw=True)
 	validate_not_fully_billed(source_name)
 
 	args = frappe.parse_json(args or frappe.flags.args or {})

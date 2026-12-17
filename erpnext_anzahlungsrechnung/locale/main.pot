@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ERPNext Anzahlungsrechnung VERSION\n"
 "Report-Msgid-Bugs-To: support@alyf.de\n"
-"POT-Creation-Date: 2026-12-17 19:12+0053\n"
-"PO-Revision-Date: 2026-12-17 19:12+0053\n"
+"POT-Creation-Date: 2026-12-17 20:15+0053\n"
+"PO-Revision-Date: 2026-12-17 20:15+0053\n"
 "Last-Translator: support@alyf.de\n"
 "Language-Team: support@alyf.de\n"
 "MIME-Version: 1.0\n"
@@ -69,7 +69,7 @@ msgid "Advance Invoice {0} belongs to customer {1}, not to {2}."
 msgstr ""
 
 #: erpnext_anzahlungsrechnung/advance_invoice/bank_reconciliation.py:171
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:866
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:868
 #, python-brace-format
 msgid "Advance Invoice {0} has no outstanding amount."
 msgstr ""
@@ -185,7 +185,7 @@ msgstr ""
 msgid "Cannot create a Cancellation Invoice: {0} is deducted on Sales Invoice {1}."
 msgstr ""
 
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:862
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:864
 msgid "Cannot create a Payment Entry against a Cancellation Invoice."
 msgstr ""
 
@@ -419,7 +419,7 @@ msgstr ""
 msgid "Percentage Line"
 msgstr ""
 
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:663
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:665
 msgid "Percentage must be between 0 and 100."
 msgstr ""
 
@@ -451,7 +451,7 @@ msgstr ""
 msgid "Prefills the dialog for the first <b>Advance Invoice</b> of a <b>Sales Order</b>. Not used when the payment terms of the order split the amount: then each row of the payment schedule sets the percentage."
 msgstr ""
 
-#: erpnext_anzahlungsrechnung/advance_invoice/accounting.py:187
+#: erpnext_anzahlungsrechnung/advance_invoice/accounting.py:185
 #, python-brace-format
 msgid "Release of the VAT on advance payment {0} for Advance Invoice {1}, consumed by {2} {3}"
 msgstr ""
@@ -509,7 +509,7 @@ msgstr ""
 msgid "Sales Order {0} is {1}. An Advance Invoice needs a submitted Sales Order that is neither closed nor on hold."
 msgstr ""
 
-#: erpnext_anzahlungsrechnung/advance_invoice/accounting.py:274
+#: erpnext_anzahlungsrechnung/advance_invoice/accounting.py:272
 #, python-brace-format
 msgid "Set the advance account and the clearing account for tax account {0} in Advance Invoice Settings to book this payment."
 msgstr ""
@@ -531,7 +531,7 @@ msgstr ""
 msgid "The Cancellation Invoice cannot be cancelled because Sales Invoice {0} has already deducted the payment of {1}."
 msgstr ""
 
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:667
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:669
 #: erpnext_anzahlungsrechnung/public/js/advance_invoice_dialog.js:35
 msgid "The Sales Order has a discount on the grand total or a fixed discount amount. Only a percentage can be invoiced in advance."
 msgstr ""
@@ -579,7 +579,7 @@ msgstr ""
 msgid "Used for the lines of an <b>Advance Invoice</b> created as a percentage of a <b>Sales Order</b>."
 msgstr ""
 
-#: erpnext_anzahlungsrechnung/advance_invoice/accounting.py:130
+#: erpnext_anzahlungsrechnung/advance_invoice/accounting.py:128
 #, python-brace-format
 msgid "VAT on advance payment {0} for Advance Invoice {1}"
 msgstr ""
@@ -635,7 +635,7 @@ msgstr ""
 msgid "until {0}"
 msgstr ""
 
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:756
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:758
 #, python-brace-format
 msgid "{0} % advance payment for Sales Order {1}"
 msgstr ""

@@ -1486,6 +1486,12 @@ class TestAdvanceInvoiceDialog(IntegrationTestCase):
 		with self.set_user(accounts_user):
 			self.assertEqual(flt(get_dialog_data(so.name)["invoiced"]), 357)
 
+	def test_creation_checks_permission_before_telling_about_the_order(self):
+		so = make_order(1000, discount_amount=100, apply_discount_on="Grand Total")
+
+		with self.set_user("Guest"), self.assertRaises(frappe.PermissionError):
+			make_advance_invoice(so.name, args={"mode": "items"})
+
 
 class TestAdvanceInvoiceClose(IntegrationTestCase):
 	def test_closed_invoice_is_not_offered_until_reopened(self):

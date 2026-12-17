@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ERPNext Anzahlungsrechnung VERSION\n"
 "Report-Msgid-Bugs-To: support@alyf.de\n"
-"POT-Creation-Date: 2026-12-17 19:12+0053\n"
+"POT-Creation-Date: 2026-12-17 20:15+0053\n"
 "PO-Revision-Date: 2026-04-30 08:50+0053\n"
 "Last-Translator: support@alyf.de\n"
 "Language: de\n"
@@ -71,7 +71,7 @@ msgid "Advance Invoice {0} belongs to customer {1}, not to {2}."
 msgstr "Anzahlungsrechnung {0} gehört zu Kunde {1}, nicht zu {2}."
 
 #: erpnext_anzahlungsrechnung/advance_invoice/bank_reconciliation.py:171
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:866
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:868
 #, python-brace-format
 msgid "Advance Invoice {0} has no outstanding amount."
 msgstr "Anzahlungsrechnung {0} hat keinen offenen Betrag."
@@ -187,7 +187,7 @@ msgstr "Stornorechnung"
 msgid "Cannot create a Cancellation Invoice: {0} is deducted on Sales Invoice {1}."
 msgstr "Stornorechnung nicht möglich: {0} ist auf Ausgangsrechnung {1} abgezogen."
 
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:862
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:864
 msgid "Cannot create a Payment Entry against a Cancellation Invoice."
 msgstr "Zu einer Stornorechnung kann keine Zahlung angelegt werden."
 
@@ -421,7 +421,7 @@ msgstr "Die Zahlung {0} zur Anzahlungsrechnung {1} wurde auf der stornierten Rec
 msgid "Percentage Line"
 msgstr "Prozentuale Position"
 
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:663
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:665
 msgid "Percentage must be between 0 and 100."
 msgstr "Der Prozentsatz muss zwischen 0 und 100 liegen."
 
@@ -453,7 +453,7 @@ msgstr "Pos."
 msgid "Prefills the dialog for the first <b>Advance Invoice</b> of a <b>Sales Order</b>. Not used when the payment terms of the order split the amount: then each row of the payment schedule sets the percentage."
 msgstr "Wird im Dialog für die erste <b>Anzahlungsrechnung</b> eines <b>Auftrags</b> vorbelegt. Nicht verwendet, wenn die Zahlungsbedingungen des Auftrags den Betrag aufteilen: dann bestimmt jede Zeile des Zahlungsplans den Prozentsatz."
 
-#: erpnext_anzahlungsrechnung/advance_invoice/accounting.py:187
+#: erpnext_anzahlungsrechnung/advance_invoice/accounting.py:185
 #, python-brace-format
 msgid "Release of the VAT on advance payment {0} for Advance Invoice {1}, consumed by {2} {3}"
 msgstr "Auflösung der USt auf Anzahlung {0} zu Anzahlungsrechnung {1}, verrechnet mit {2} {3}"
@@ -511,7 +511,7 @@ msgstr "Auftrag {0} ist vollständig abgerechnet."
 msgid "Sales Order {0} is {1}. An Advance Invoice needs a submitted Sales Order that is neither closed nor on hold."
 msgstr "Auftrag {0} hat den Status „{1}“. Eine Anzahlungsrechnung braucht einen gebuchten Auftrag, der weder geschlossen noch zurückgestellt ist."
 
-#: erpnext_anzahlungsrechnung/advance_invoice/accounting.py:274
+#: erpnext_anzahlungsrechnung/advance_invoice/accounting.py:272
 #, python-brace-format
 msgid "Set the advance account and the clearing account for tax account {0} in Advance Invoice Settings to book this payment."
 msgstr "Um diese Zahlung zu buchen, unter „Einstellungen Anzahlungsrechnung“ das Anzahlungskonto und das Verrechnungskonto für Steuerkonto {0} hinterlegen."
@@ -533,7 +533,7 @@ msgstr "Zahlungsschaltflächen von ERPNext im Auftrag zeigen"
 msgid "The Cancellation Invoice cannot be cancelled because Sales Invoice {0} has already deducted the payment of {1}."
 msgstr "Die Stornorechnung kann nicht storniert werden, weil Ausgangsrechnung {0} die Zahlung von {1} bereits abgezogen hat."
 
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:667
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:669
 #: erpnext_anzahlungsrechnung/public/js/advance_invoice_dialog.js:35
 msgid "The Sales Order has a discount on the grand total or a fixed discount amount. Only a percentage can be invoiced in advance."
 msgstr "Der Auftrag hat einen Rabatt auf den Gesamtbetrag oder einen festen Rabattbetrag. Als Anzahlung lässt sich nur ein Prozentsatz berechnen."
@@ -581,7 +581,7 @@ msgstr "Unbezahlte Anzahlungsrechnungen werden geschlossen, sobald der Auftrag v
 msgid "Used for the lines of an <b>Advance Invoice</b> created as a percentage of a <b>Sales Order</b>."
 msgstr "Für die Positionen einer <b>Anzahlungsrechnung</b>, die als Prozentsatz eines <b>Auftrags</b> erstellt wird."
 
-#: erpnext_anzahlungsrechnung/advance_invoice/accounting.py:130
+#: erpnext_anzahlungsrechnung/advance_invoice/accounting.py:128
 #, python-brace-format
 msgid "VAT on advance payment {0} for Advance Invoice {1}"
 msgstr "USt auf Anzahlung {0} zu Anzahlungsrechnung {1}"
@@ -637,7 +637,7 @@ msgstr "auf {0}"
 msgid "until {0}"
 msgstr "bis {0}"
 
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:756
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:758
 #, python-brace-format
 msgid "{0} % advance payment for Sales Order {1}"
 msgstr "{0} % Anzahlung zu Auftrag {1}"
