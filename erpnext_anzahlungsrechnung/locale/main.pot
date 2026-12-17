@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ERPNext Anzahlungsrechnung VERSION\n"
 "Report-Msgid-Bugs-To: support@alyf.de\n"
-"POT-Creation-Date: 2026-12-17 13:34+0053\n"
-"PO-Revision-Date: 2026-12-17 13:34+0053\n"
+"POT-Creation-Date: 2026-12-17 13:40+0053\n"
+"PO-Revision-Date: 2026-12-17 13:40+0053\n"
 "Last-Translator: support@alyf.de\n"
 "Language-Team: support@alyf.de\n"
 "MIME-Version: 1.0\n"
@@ -393,7 +393,7 @@ msgstr ""
 msgid "Payable by {0}."
 msgstr ""
 
-#: erpnext_anzahlungsrechnung/advance_invoice/sales_invoice.py:256
+#: erpnext_anzahlungsrechnung/advance_invoice/sales_invoice.py:254
 msgid "Payment not deducted"
 msgstr ""
 

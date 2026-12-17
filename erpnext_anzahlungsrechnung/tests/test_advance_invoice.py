@@ -1437,7 +1437,10 @@ class TestFinalInvoice(IntegrationTestCase):
 			frappe.clear_messages()
 			action()
 			return [
-				m["message"] for m in frappe.get_message_log() if m.get("title") == "Payment not deducted"
+				line
+				for m in frappe.get_message_log()
+				if m.get("title") == "Payment not deducted"
+				for line in m["message"]
 			]
 
 		# The first final invoice of an order: nothing to warn about.

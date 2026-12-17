@@ -251,8 +251,4 @@ def warn_about_payments_of_cancelled_invoices(doc):
 		if payment.name in cancelled_invoice and payment.name not in deducted_here
 	]
 	if lines:
-		frappe.msgprint(
-			"<ul><li>" + "</li><li>".join(lines) + "</li></ul>",
-			title=_("Payment not deducted"),
-			indicator="orange",
-		)
+		frappe.msgprint(lines, title=_("Payment not deducted"), indicator="orange", as_list=True)
