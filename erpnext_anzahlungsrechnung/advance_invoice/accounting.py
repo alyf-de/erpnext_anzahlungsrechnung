@@ -10,17 +10,16 @@ correct that:
   - "Clearing Account" (DATEV variant 2a): Dr clearing account / Cr VAT and an
     advance account per tax account; the party account stays as it is;
 - release, one per Sales Invoice (or refund) consuming the payment, dated like
-  it (never before the payment): the receipt the other way round, pro rata to
-  the allocated amount. So an advance is released the way it was booked,
-  whatever the settings say by then.
+  it (never before the payment): built like the receipt from the amount
+  allocated, the other way round, so it books the VAT that the final invoice
+  states. An advance is released by the method it was booked with, whatever the
+  settings say by then.
 
 Every line references the payment, so ERPNext nets the party lines into the
 payment's own row in Accounts Receivable. The entries are found through header
 fields only: the receipt by ``cheque_no`` = payment, the releases by
 ``reversal_of`` = receipt and ``cheque_no`` = the consuming voucher.
 """
-
-from math import copysign
 
 import frappe
 from erpnext.accounts.doctype.accounting_dimension.accounting_dimension import get_accounting_dimensions
@@ -96,20 +95,30 @@ def sync_vat_entries(payment_entry_name: str, create_receipt: bool = False):
 		return
 
 	precision = pe.precision("total_allocated_amount")
-	# What the payment credits to the customer; it does not change after submit.
-	# A part that pays an invoice directly is booked too and released at once.
-	gross = flt(pe.total_allocated_amount + pe.unallocated_amount, precision)
+
+	def get_lines(amounts, get_receipt_lines):
+		"""The VAT share of each amount, as the print states it per row, added up per tax row."""
+		shares = [get_vat_share(pe.advance_invoice, amount, precision) for amount in amounts]
+		vat_rows = [
+			frappe._dict(
+				rows[0],
+				tax_amount=flt(sum(row.tax_amount for row in rows), precision),
+				net_amount=flt(sum(row.net_amount for row in rows), precision),
+			)
+			for rows in zip(*shares, strict=True)
+		]
+		# A payment or share of a few cents can round to no VAT; a zero line is not postable.
+		vat_rows = [row for row in vat_rows if row.tax_amount]
+		return without_zero_lines(get_receipt_lines(pe, vat_rows, precision), precision) if vat_rows else []
+
 	title = frappe.db.get_value("Advance Invoice", pe.advance_invoice, "title")
 	if not receipt:
-		# A payment or share of a few cents can round to no VAT; a zero line is not postable.
-		vat_rows = [row for row in get_vat_share(pe.advance_invoice, gross, precision) if row.tax_amount]
-		if not vat_rows:
-			return
-
-		get_receipt_lines = (
-			get_clearing_lines if settings.booking_method == "Clearing Account" else get_party_lines
+		# What the payment credits to the customer; it does not change after submit.
+		# A part that pays an invoice directly is booked too and released at once.
+		gross = flt(pe.total_allocated_amount + pe.unallocated_amount, precision)
+		lines = get_lines(
+			[gross], get_clearing_lines if settings.booking_method == "Clearing Account" else get_party_lines
 		)
-		lines = without_zero_lines(get_receipt_lines(pe, vat_rows, precision), precision)
 		if not lines:
 			return
 
@@ -121,15 +130,28 @@ def sync_vat_entries(payment_entry_name: str, create_receipt: bool = False):
 			_("VAT on advance payment {0} for Advance Invoice {1}").format(pe.name, title),
 		).name
 
-	# ponytail: each release is rounded on its own, so three or more partial invoices on
-	# one payment can leave a cent; give the last release the remainder if that ever matters.
-	receipt_lines = frappe.get_doc("Journal Entry", receipt).accounts
+	# The method of the receipt: its first line is the party line of the payment.
+	get_receipt_lines = (
+		get_party_lines
+		if frappe.db.get_value("Journal Entry Account", {"parent": receipt, "idx": 1}, "account")
+		== pe.paid_from
+		else get_clearing_lines
+	)
+	# ponytail: each release is computed per row, like the VAT the final invoice states, so when
+	# several invoices, or several rows of one invoice, consume one payment, a cent can remain on
+	# the VAT account. Give the last release the remainder if that ever matters.
 	releases = get_release_entries(receipt)
 	missing = {}
-	for (doctype, name), allocated in get_consumed(pe).items():
-		lines = without_zero_lines(
-			get_release_lines(pe, receipt_lines, allocated / gross, precision), precision
-		)
+	for (doctype, name), amounts in get_consumed(pe).items():
+		# The receipt's lines for the allocated amount, debit and credit swapped.
+		lines = [
+			{
+				**line,
+				"debit_in_account_currency": line.get("credit_in_account_currency", 0),
+				"credit_in_account_currency": line.get("debit_in_account_currency", 0),
+			}
+			for line in get_lines(amounts, get_receipt_lines)
+		]
 		if not lines:
 			continue
 		total_debit = sum(
@@ -168,14 +190,16 @@ def sync_vat_entries(payment_entry_name: str, create_receipt: bool = False):
 		)
 
 
-def get_consumed(pe) -> dict[tuple[str, str], float]:
-	"""Amount of the payment consumed per voucher: every reference but the order
-	itself, so final invoices as well as a refund reconciled against the payment."""
+def get_consumed(pe) -> dict[tuple[str, str], list[float]]:
+	"""Amounts of the payment consumed per voucher, one per reference row as the final
+	invoice has one advance row each: every reference but the order itself, so final
+	invoices as well as a refund reconciled against the payment."""
 	consumed = {}
 	for row in pe.references:
 		if row.reference_doctype != "Sales Order" and flt(row.allocated_amount):
-			key = (row.reference_doctype, row.reference_name)
-			consumed[key] = consumed.get(key, 0) + flt(row.allocated_amount)
+			consumed.setdefault((row.reference_doctype, row.reference_name), []).append(
+				flt(row.allocated_amount)
+			)
 	return consumed
 
 
@@ -262,39 +286,6 @@ def get_clearing_lines(pe, vat_rows: list, precision: int) -> list[dict]:
 		party = {"party_type": pe.party_type, "party": pe.party} if is_receivable else {}
 		credits.append(get_line(pe, setup.advance_account, -net, **party))
 	return [*[get_line(pe, account, amount) for account, amount in clearing.items()], *credits]
-
-
-def get_release_lines(pe, receipt_lines: list, share: float, precision: int) -> list[dict]:
-	"""The lines of the receipt the other way round, scaled to ``share`` of the
-	payment and each rounded on its own. What rounding leaves goes to the first
-	line, the party or clearing account, so every VAT account gets its share. A
-	party account in another currency keeps its share instead, and the last line,
-	which is in company currency, takes the remainder."""
-
-	def rounded(amount):
-		# Like the Journal Entry: the absolute amount, then the side. Legacy rounding
-		# is not symmetric.
-		return copysign(flt(abs(amount), precision), amount)
-
-	amounts = [
-		-rounded((line.debit_in_account_currency - line.credit_in_account_currency) * share)
-		for line in receipt_lines
-	]
-	rates = [flt(line.exchange_rate) for line in receipt_lines]
-	imbalance = sum(rounded(amount * rate) for amount, rate in zip(amounts, rates, strict=True))
-	remainder_line = 0 if rates[0] == 1 else -1
-	amounts[remainder_line] = flt(amounts[remainder_line] - imbalance, precision)
-	return [
-		get_line(
-			pe,
-			line.account,
-			amount,
-			rate,
-			**({"party_type": line.party_type, "party": line.party} if line.party else {}),
-		)
-		for line, amount, rate in zip(receipt_lines, amounts, rates, strict=True)
-		if amount
-	]
 
 
 def without_zero_lines(lines: list[dict], precision: int) -> list[dict]:

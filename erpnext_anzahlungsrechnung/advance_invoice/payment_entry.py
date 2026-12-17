@@ -18,16 +18,20 @@ def validate(doc, method=None):
 	if doc.payment_type != "Receive" or doc.party_type != "Customer":
 		return
 
-	# Invoices may be referenced next to the order; only the orders matter here.
 	sales_orders = list(
 		{ref.reference_name for ref in doc.references if ref.reference_doctype == "Sales Order"}
 	)
 	# Only on a new payment: a user who cleared the link on a saved one means it.
-	# Only for a single order: the whole payment counts towards the invoice.
-	if not doc.advance_invoice and doc.is_new() and len(sales_orders) == 1:
+	# Only for a single order and its invoices: the whole payment counts towards the invoice.
+	if (
+		not doc.advance_invoice
+		and doc.is_new()
+		and len(sales_orders) == 1
+		and not get_foreign_references(doc.references, sales_orders[0])
+	):
 		doc.advance_invoice = get_oldest_open_advance_invoice(sales_orders, doc.party)
 	if doc.advance_invoice:
-		validate_advance_invoice(doc.advance_invoice, sales_orders, doc.party)
+		validate_advance_invoice(doc, sales_orders)
 		# On the draft only, not again on submit.
 		if doc.docstatus == 0:
 			warn_about_overpayment(doc)
@@ -68,10 +72,12 @@ def get_oldest_open_advance_invoice(sales_orders: list[str], customer: str) -> s
 	return oldest[0] if oldest else None
 
 
-def validate_advance_invoice(advance_invoice: str, sales_orders: list[str], customer: str):
+def validate_advance_invoice(doc, sales_orders: list[str]):
+	"""Only at validate: ERPNext moves the references of a submitted payment to the
+	invoices that deduct it without validating it."""
 	invoice = frappe.db.get_value(
 		"Advance Invoice",
-		advance_invoice,
+		doc.advance_invoice,
 		["title", "docstatus", "is_return", "status", "customer", "sales_order"],
 		as_dict=True,
 	)
@@ -81,10 +87,10 @@ def validate_advance_invoice(advance_invoice: str, sales_orders: list[str], cust
 				invoice.title
 			)
 		)
-	if invoice.customer != customer:
+	if invoice.customer != doc.party:
 		frappe.throw(
 			_("Advance Invoice {0} belongs to customer {1}, not to {2}.").format(
-				invoice.title, invoice.customer, customer
+				invoice.title, invoice.customer, doc.party
 			)
 		)
 	if invoice.sales_order not in sales_orders:
@@ -93,13 +99,35 @@ def validate_advance_invoice(advance_invoice: str, sales_orders: list[str], cust
 				invoice.sales_order, invoice.title
 			)
 		)
-	if len(sales_orders) > 1:
+	foreign_references = get_foreign_references(doc.references, invoice.sales_order)
+	if foreign_references:
 		# The invoice counts the whole payment as paid, whatever it is allocated to.
 		frappe.throw(
-			_("A payment for Advance Invoice {0} can only reference Sales Order {1}, no other order.").format(
-				invoice.title, invoice.sales_order
-			)
+			_(
+				"A payment for Advance Invoice {0} can only reference Sales Order {1} and its Sales Invoices, not {2}. Pay the other documents with a separate Payment Entry."
+			).format(invoice.title, invoice.sales_order, ", ".join(foreign_references))
 		)
+
+
+def get_foreign_references(references: list, sales_order: str) -> list[str]:
+	"""The documents referenced other than the order and the Sales Invoices that bill it."""
+	invoices = [ref.reference_name for ref in references if ref.reference_doctype == "Sales Invoice"]
+	billing = invoices and frappe.get_all(
+		"Sales Invoice Item",
+		filters=[
+			["Sales Invoice Item", "parent", "in", invoices],
+			["Sales Invoice Item", "sales_order", "=", sales_order],
+		],
+		pluck="parent",
+	)
+	return list(
+		dict.fromkeys(
+			ref.reference_name
+			for ref in references
+			if not (ref.reference_doctype == "Sales Order" and ref.reference_name == sales_order)
+			and not (ref.reference_doctype == "Sales Invoice" and ref.reference_name in billing)
+		)
+	)
 
 
 def warn_about_overpayment(doc):

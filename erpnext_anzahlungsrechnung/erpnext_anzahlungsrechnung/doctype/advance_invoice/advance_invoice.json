@@ -582,6 +582,7 @@
    "fieldname": "base_in_words",
    "fieldtype": "Data",
    "label": "In Words (Company Currency)",
+   "length": 240,
    "print_hide": 1,
    "read_only": 1
   },
@@ -619,6 +620,7 @@
    "fieldname": "in_words",
    "fieldtype": "Data",
    "label": "In Words",
+   "length": 240,
    "print_hide": 1,
    "read_only": 1
   },
@@ -821,7 +823,7 @@
    "link_fieldname": "advance_invoice"
   }
  ],
- "modified": "2026-12-17 17:55:45.502389",
+ "modified": "2026-12-17 23:09:27.435089",
  "modified_by": "Administrator",
  "module": "ERPNext Anzahlungsrechnung",
  "name": "Advance Invoice",

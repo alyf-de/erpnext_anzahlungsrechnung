@@ -20,6 +20,7 @@ from erpnext_anzahlungsrechnung.tests.test_advance_invoice import (
 	CUSTOMER,
 	ITEM,
 	ITEM_2,
+	OTHER_CUSTOMER,
 	USD_CUSTOMER,
 	USD_RECEIVABLE,
 	VAT_19,
@@ -342,6 +343,42 @@ class TestAdvanceVat(IntegrationTestCase):
 
 		self.assertEqual(journal_entries(pe.name, si.name), before)
 
+	def test_release_books_the_vat_stated_on_the_final_invoice(self):
+		so = make_order(100)
+		pe = pay(submitted_advance_invoice(so, 100), 100)  # of 119 incl. 19 VAT
+
+		si = final_invoice(so, allocated=50.01)
+
+		[payment] = get_advance_payments(si)
+		stated = flt(sum(tax.tax_amount for tax in payment.taxes), 2)
+		self.assertEqual(stated, 7.98)
+		[release] = release_entries(receipt_entry(pe.name))
+		self.assertEqual(balance([release.name], VAT_ACCOUNT), stated)
+
+	def test_release_books_the_vat_stated_on_each_row_of_the_final_invoice(self):
+		# Another customer: the invoice fetches unallocated payments, and the tests of this class share a transaction.
+		so = make_order(100, customer=OTHER_CUSTOMER)
+		pe = make_payment_entry(submitted_advance_invoice(so, 100).name, 100.02)  # of 119 incl. 19 VAT
+		pe.reference_date = nowdate()
+		pe.references[0].allocated_amount = 50.01  # the other 50.01 stays unallocated
+		pe.insert()
+		pe.submit()
+
+		si = make_sales_invoice(so.name)
+		si.only_include_allocated_payments = 0
+		si.set_advances()
+		si.insert()
+		si.submit()
+
+		self.assertEqual([row.reference_name for row in si.advances], [pe.name, pe.name])
+		stated = flt(sum(tax.tax_amount for payment in get_advance_payments(si) for tax in payment.taxes), 2)
+		self.assertEqual(stated, 15.96)
+		[release] = release_entries(receipt_entry(pe.name))
+		self.assertEqual(balance([release.name], VAT_ACCOUNT), stated)
+
+	def test_final_invoice_cancelled_and_redone_nets_to_zero(self):
+		assert_redone_final_invoice_nets_to_zero(self, None)
+
 	def test_separate_advance_account_gets_the_party_line(self):
 		make_advance_account()
 		for fieldname, value in (
@@ -506,18 +543,20 @@ class TestAdvanceVat(IntegrationTestCase):
 		self.assertEqual(frappe.db.get_value("Journal Entry", reversal.name, "docstatus"), 1)
 
 	def test_sync_twice_changes_nothing_for_a_payment_with_a_credit_note_row(self):
-		ai = submitted_advance_invoice(make_order(1000))
-		si = make_sales_invoice(make_order(500).name)
+		so = make_order(1000)
+		ai = submitted_advance_invoice(so)
+		# A linked payment may reference invoices of the order only.
+		si = make_sales_invoice(so.name)
+		si.items[0].qty = 1
 		si.insert()
 		si.submit()
 		credit_note = make_return_doc("Sales Invoice", si.name)
-		credit_note.items[0].qty = -1
 		credit_note.insert()
 		credit_note.submit()
-		pe = make_payment_entry(ai.name, 595 + 595 - 297.5)
+		pe = make_payment_entry(ai.name, 595 + 595 - 595)
 		pe.reference_date = nowdate()
 		pe.references[0].allocated_amount = 595
-		for invoice, amount in ((si, 595), (credit_note, -297.5)):
+		for invoice, amount in ((si, 595), (credit_note, -595)):
 			pe.append(
 				"references",
 				{
@@ -623,6 +662,9 @@ class TestClearingAccountMethod(IntegrationTestCase):
 
 		self.assertEqual(journal_entries(pe.name, si.name), before)
 
+	def test_final_invoice_cancelled_and_redone_nets_to_zero(self):
+		assert_redone_final_invoice_nets_to_zero(self, CLEARING_ACCOUNT)
+
 	def test_missing_tax_account_refuses_the_payment(self):
 		set_clearing_method({VAT_7_ACCOUNT: ADVANCES_7})
 		ai = submitted_advance_invoice(make_order(1000))
@@ -686,6 +728,29 @@ class TestClearingAccountMethod(IntegrationTestCase):
 		settings.accounts[0].clearing_account = "Cash - _TC"
 
 		self.assertRaisesRegex(frappe.ValidationError, "does not belong", settings.save)
+
+
+def assert_redone_final_invoice_nets_to_zero(test, offset_account):
+	"""A payment consumed by one final invoice, cancelled and done again: receipt and
+	releases leave nothing on the VAT account and on ``offset_account`` (default: the
+	party account of the payment)."""
+	so = make_order(999.99)
+	pe = pay(submitted_advance_invoice(so, 33), 333.33)
+	final_invoice(so).cancel()
+
+	# ERPNext left the payment unallocated; only allocated payments are deducted.
+	redone = make_sales_invoice(so.name)
+	redone.allocate_advances_automatically = 0
+	redone.advances = []
+	redone.insert()
+	redone.submit()
+	reconcile(pe, redone)
+
+	receipt = receipt_entry(pe.name)
+	[release] = release_entries(receipt)
+	test.assertEqual(release.cheque_no, redone.name)
+	for account in (VAT_ACCOUNT, offset_account or pe.paid_from):
+		test.assertEqual(balance([receipt, release.name], account), 0)
 
 
 def set_clearing_method(advance_accounts: dict):

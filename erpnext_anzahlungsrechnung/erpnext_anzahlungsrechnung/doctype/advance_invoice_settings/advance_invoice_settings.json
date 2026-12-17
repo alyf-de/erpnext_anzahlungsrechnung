@@ -18,7 +18,8 @@
   "booking_method",
   "accounts",
   "sales_order_section",
-  "show_advance_in_sales_order_list"
+  "show_advance_in_sales_order_list",
+  "show_sales_order_payment_buttons"
  ],
  "fields": [
   {
@@ -104,6 +105,13 @@
    "fieldtype": "Table",
    "label": "Accounts",
    "options": "Advance Invoice Account"
+  },
+  {
+   "default": "0",
+   "description": "Off: payments for an order are created from its Advance Invoice. ERPNext's own buttons <i>Create \u2192 Payment</i> and <i>Create \u2192 Payment Request</i> on the <b>Sales Order</b> do not know the Advance Invoice.",
+   "fieldname": "show_sales_order_payment_buttons",
+   "fieldtype": "Check",
+   "label": "Show ERPNext's Payment Buttons on the Sales Order"
   }
  ],
  "grid_page_length": 50,
@@ -111,7 +119,7 @@
  "issingle": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-16 16:39:25.141630",
+ "modified": "2026-12-17 23:19:54.783030",
  "modified_by": "Administrator",
  "module": "ERPNext Anzahlungsrechnung",
  "name": "Advance Invoice Settings",

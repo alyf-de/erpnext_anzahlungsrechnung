@@ -269,6 +269,17 @@ class AdvanceInvoice(SellingController):
 				)
 			)
 
+		# A template with several terms is not rebuilt while the schedule has a row.
+		if (
+			self.payment_terms_template
+			and frappe.db.count("Payment Terms Template Detail", {"parent": self.payment_terms_template}) != 1
+		):
+			frappe.throw(
+				_(
+					"Payment Terms Template {0} does not have exactly one term. Several terms are not possible on an Advance Invoice."
+				).format(self.payment_terms_template)
+			)
+
 	def set_due_date_from_sales_order(self):
 		"""Fill the payment schedule by the due date rule:
 
@@ -301,7 +312,8 @@ class AdvanceInvoice(SellingController):
 			self.payment_terms_template = sales_order.payment_terms_template
 		else:
 			self.payment_terms_template = None
-			credit_days = frappe.db.get_single_value("Advance Invoice Settings", "credit_days")
+			# The default of the field applies while the settings were never saved.
+			credit_days = frappe.get_cached_doc("Advance Invoice Settings").credit_days
 			self.append(
 				"payment_schedule",
 				{"due_date": add_days(self.posting_date, credit_days), "invoice_portion": 100},
@@ -321,7 +333,29 @@ class AdvanceInvoice(SellingController):
 	def before_cancel(self):
 		if self.is_return:
 			# Cancelling a return counts the original again.
-			frappe.get_doc("Advance Invoice", self.return_against).validate_order_limit()
+			original = frappe.get_doc("Advance Invoice", self.return_against)
+			original.validate_order_limit()
+			# That invoice states the payment as a plain one, without the original's number and VAT.
+			payments = frappe.get_all(
+				"Payment Entry", filters={"advance_invoice": original.name, "docstatus": 1}, pluck="name"
+			)
+			deducted_on = frappe.get_all(
+				"Sales Invoice Advance",
+				filters=[
+					["Sales Invoice Advance", "reference_type", "=", "Payment Entry"],
+					["Sales Invoice Advance", "reference_name", "in", payments],
+					["Sales Invoice Advance", "docstatus", "=", 1],
+					["Sales Invoice Advance", "allocated_amount", ">", 0],
+				],
+				pluck="parent",
+				limit=1,
+			)
+			if deducted_on:
+				frappe.throw(
+					_(
+						"The Cancellation Invoice cannot be cancelled because Sales Invoice {0} has already deducted the payment of {1}."
+					).format(deducted_on[0], original.title)
+				)
 
 	def validate_cancels_in_full(self):
 		"""A submitted return clears the whole original, so it must credit all of it."""
@@ -345,8 +379,18 @@ class AdvanceInvoice(SellingController):
 		# ponytail: customer_name and tax_id follow the customer only while the field
 		# sales_order stays above customer in the form: links are fetched in field order.
 		sales_order = frappe.db.get_value(
-			"Sales Order", self.sales_order, ["company", "customer", "currency"], as_dict=True
+			"Sales Order",
+			self.sales_order,
+			["company", "customer", "currency", "docstatus", "status"],
+			as_dict=True,
 		)
+		# As ERPNext's Sales Invoice; a Cancellation Invoice stays possible.
+		if not self.is_return and (sales_order.docstatus != 1 or sales_order.status in ("Closed", "On Hold")):
+			frappe.throw(
+				_(
+					"Sales Order {0} is {1}. An Advance Invoice needs a submitted Sales Order that is neither closed nor on hold."
+				).format(self.sales_order, _(sales_order.status))
+			)
 		if sales_order.company != self.company:
 			frappe.throw(_("Company must match Sales Order {0}").format(self.sales_order))
 		if sales_order.customer != self.customer:
@@ -501,6 +545,8 @@ def update_advance_invoiced(sales_order: str):
 	"""Store the sum billed in advance on the Sales Order (custom field)."""
 	advance_invoiced = sum(flt(advance.grand_total) for advance in get_invoiced_advances(sales_order))
 	frappe.db.set_value("Sales Order", sales_order, "advance_invoiced", advance_invoiced)
+	# A form opened before would refuse to save.
+	frappe.get_doc("Sales Order", sales_order).notify_update()
 
 
 def get_next_plan_row(sales_order) -> tuple:
@@ -524,6 +570,15 @@ def get_next_plan_row(sales_order) -> tuple:
 			return row, open_share
 
 	return None, 0
+
+
+def has_only_percentage(sales_order: str) -> bool:
+	"""A discount on the grand total or a fixed amount cannot follow the lines of the
+	items mode; a percentage on the net total can."""
+	discount_amount, percentage, apply_discount_on = frappe.db.get_value(
+		"Sales Order", sales_order, ["discount_amount", "additional_discount_percentage", "apply_discount_on"]
+	)
+	return bool(flt(discount_amount)) and not (flt(percentage) and apply_discount_on == "Net Total")
 
 
 def has_single_term(payment_terms_template: str | None) -> bool:
@@ -560,6 +615,7 @@ def get_dialog_data(sales_order: str) -> dict:
 		"order_total": order.rounded_total or order.grand_total,
 		"invoiced": sum(flt(advance.grand_total) for advance in advances),
 		"received": sum(flt(advance.grand_total) - flt(advance.outstanding_amount) for advance in advances),
+		"only_percentage": has_only_percentage(sales_order),
 	}
 
 
@@ -605,8 +661,20 @@ def make_advance_invoice(
 	percentage = flt(args.get("percentage"))
 	if mode == "percentage" and not 0 < percentage <= 100:
 		frappe.throw(_("Percentage must be between 0 and 100."))
+	if mode == "items" and has_only_percentage(source_name):
+		frappe.throw(
+			_(
+				"The Sales Order has a discount on the grand total or a fixed discount amount. Only a percentage can be invoiced in advance."
+			)
+		)
 
 	def postprocess(source, target):
+		# No-copy on the order. Set, not mapped: the mapper skips an empty date, and
+		# "Get Items from Sales Order" takes everything from the order again.
+		target.delivery_date = source.delivery_date
+		target.from_date = source.from_date
+		target.to_date = source.to_date
+
 		if mode == "percentage":
 			# "Get Items from Sales Order" on a draft replaces its lines.
 			target.set("items", [])
@@ -634,16 +702,14 @@ def make_advance_invoice(
 		target.set_payment_schedule()
 		target.set_due_date()
 
+		# The lines of the items mode are reduced on the draft; checked on save.
+		if mode == "percentage":
+			target.validate_order_limit()
+
 	table_maps = {
 		"Sales Order": {
 			"doctype": "Advance Invoice",
-			# The dates are no_copy on the order, so they need an entry each.
-			"field_map": {
-				"name": "sales_order",
-				"delivery_date": "delivery_date",
-				"from_date": "from_date",
-				"to_date": "to_date",
-			},
+			"field_map": {"name": "sales_order"},
 			# Keep the order's prices: no pricing rules on the Advance Invoice.
 			"field_no_map": ["ignore_pricing_rule"],
 			"validation": {"docstatus": ["=", 1]},

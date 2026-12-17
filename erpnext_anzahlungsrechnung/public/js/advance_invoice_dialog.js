@@ -18,6 +18,7 @@ erpnext_anzahlungsrechnung.advance_invoice.show_dialog = async function (frm) {
 	const sales_order = from_sales_order ? frm.doc.name : frm.doc.sales_order;
 
 	const data = (await frappe.call(`${method}.get_dialog_data`, { sales_order })).message;
+	if (!from_sales_order && frm.doc.sales_order !== sales_order) return;
 	const format = (value) => format_currency(value, data.currency);
 
 	const dialog = new frappe.ui.Dialog({
@@ -29,7 +30,13 @@ erpnext_anzahlungsrechnung.advance_invoice.show_dialog = async function (frm) {
 				options: `<p class="text-muted">${__(
 					"Order total {0}, already invoiced in advance {1}, already received {2}",
 					[format(data.order_total), format(data.invoiced), format(data.received)]
-				)}</p>`,
+				)}</p>${
+					data.only_percentage
+						? `<p class="text-muted">${__(
+								"The Sales Order has a discount on the grand total or a fixed discount amount. Only a percentage can be invoiced in advance."
+						  )}</p>`
+						: ""
+				}`,
 			},
 			{
 				fieldname: "mode",
@@ -37,7 +44,7 @@ erpnext_anzahlungsrechnung.advance_invoice.show_dialog = async function (frm) {
 				label: __("Bill"),
 				options: [
 					{ label: __("Percentage of Sales Order"), value: "percentage" },
-					{ label: __("All Items"), value: "items" },
+					...(data.only_percentage ? [] : [{ label: __("All Items"), value: "items" }]),
 				],
 				default: "percentage",
 				reqd: 1,

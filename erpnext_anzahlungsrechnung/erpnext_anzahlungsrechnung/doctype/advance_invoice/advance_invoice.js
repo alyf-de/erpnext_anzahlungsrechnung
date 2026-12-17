@@ -96,7 +96,7 @@ erpnext_anzahlungsrechnung.advance_invoice.AdvanceInvoiceController = class Adva
 		if (
 			doc.docstatus === 1 &&
 			!doc.is_return &&
-			!["Paid", "Return Issued"].includes(doc.status)
+			!["Paid", "Return Issued", "Closed"].includes(doc.status)
 		) {
 			this.frm.add_custom_button(
 				__("Payment Entry"),
@@ -189,8 +189,13 @@ erpnext_anzahlungsrechnung.advance_invoice.AdvanceInvoiceController = class Adva
 	get_items_from_sales_order() {
 		const show_dialog = () => erpnext_anzahlungsrechnung.advance_invoice.show_dialog(this.frm);
 		if (this.has_items()) {
-			// The server replaces the lines of the draft.
-			frappe.confirm(__("Replace the items of this draft?"), show_dialog);
+			// The server takes everything from the order again.
+			frappe.confirm(
+				__(
+					"Replace the items of this draft? Addresses, dates, taxes and payment terms are also taken from the Sales Order again."
+				),
+				show_dialog
+			);
 		} else {
 			show_dialog();
 		}

@@ -116,6 +116,8 @@ def ensure_masters():
 def make_order(
 	amount=1000,
 	discount_amount=0,
+	discount_percentage=0,
+	apply_discount_on="Net Total",
 	customer=CUSTOMER,
 	transaction_date=None,
 	schedule=None,
@@ -144,9 +146,10 @@ def make_order(
 		so.append("items", item)
 	for tax in taxes:
 		so.append("taxes", dict(tax))
-	if discount_amount:
-		so.apply_discount_on = "Net Total"
+	if discount_amount or discount_percentage:
+		so.apply_discount_on = apply_discount_on
 		so.discount_amount = discount_amount
+		so.additional_discount_percentage = discount_percentage
 	for invoice_portion, due_date, *payment_term in schedule or []:
 		so.append(
 			"payment_schedule",
@@ -175,6 +178,21 @@ def pay(ai, amount=None):
 	pe.submit()
 	ai.reload()
 	return pe
+
+
+def partial_final_invoice(so, qty):
+	"""Submitted Sales Invoice for ``qty`` of the order's first line, deducting the paid advances."""
+	si = make_sales_invoice(so.name)
+	si.items[0].qty = qty
+	si.advances = []  # mapped for the whole order
+	si.calculate_taxes_and_totals()
+	si.set_advances()
+	# Else validate allocates the whole advance again, more than this invoice.
+	si.allocate_advances_automatically = 0
+	si.advances[0].allocated_amount = min(flt(si.advances[0].advance_amount), flt(si.grand_total))
+	si.insert()
+	si.submit()
+	return si
 
 
 def add_reference(pe, doctype, name, amount):
@@ -592,11 +610,80 @@ class TestAdvanceInvoiceCreation(IntegrationTestCase):
 		so = make_order(1000)
 		submitted_advance_invoice(so, 60)
 
-		too_much = make_advance_invoice(so.name, args={"mode": "percentage", "percentage": 50})
+		# Refused when the dialog creates the lines, not only on save.
 		with self.assertRaisesRegex(frappe.ValidationError, re.escape(fmt_money(400, currency="EUR"))):
-			too_much.insert()
+			make_advance_invoice(so.name, args={"mode": "percentage", "percentage": 50})
 
+		# The lines of the items mode are reduced on the draft; checked on save.
+		self.assertRaisesRegex(
+			frappe.ValidationError,
+			"cannot exceed",
+			make_advance_invoice(so.name, args={"mode": "items"}).insert,
+		)
 		self.assertEqual(flt(submitted_advance_invoice(so, 40).net_total), 400)
+
+	def test_order_must_be_submitted_and_neither_closed_nor_on_hold(self):
+		for status in ("Closed", "On Hold"):
+			with self.subTest(status=status):
+				so = make_order(1000)
+				ai = make_advance_invoice(so.name, args={"mode": "items"})
+				ai.insert()
+				so.update_status(status)
+
+				self.assertRaisesRegex(frappe.ValidationError, status, ai.save)
+				ai.reload()
+				self.assertRaisesRegex(frappe.ValidationError, status, ai.submit)
+
+		draft_order = frappe.copy_doc(make_order(1000))
+		draft_order.docstatus = 0  # kept by copy_doc in tests
+		draft_order.insert()
+		ai = make_advance_invoice(make_order(1000).name, args={"mode": "items"})
+		ai.sales_order = draft_order.name
+
+		self.assertRaisesRegex(frappe.ValidationError, f"{draft_order.name} is", ai.insert)
+
+	def test_closed_order_still_takes_cancellation_invoices_and_cancelling(self):
+		so = make_order(1000)
+		returned = submitted_advance_invoice(so, 30)
+		cancelled = submitted_advance_invoice(so, 30)
+		so.reload()
+		so.update_status("Closed")
+
+		make_advance_return(returned.name).insert().submit()
+		cancelled.cancel()
+
+		self.assertEqual(frappe.db.get_value("Advance Invoice", returned.name, "status"), "Return Issued")
+		self.assertEqual(cancelled.docstatus, 2)
+
+	def test_all_items_only_without_discount_or_with_a_percentage_on_the_net_total(self):
+		for apply_discount_on, amount, percentage in (
+			("Grand Total", 119, 0),
+			("Grand Total", 0, 10),
+			("Net Total", 100, 0),
+		):
+			with self.subTest(apply_discount_on=apply_discount_on, amount=amount, percentage=percentage):
+				so = make_order(
+					1000,
+					discount_amount=amount,
+					discount_percentage=percentage,
+					apply_discount_on=apply_discount_on,
+				)
+
+				self.assertTrue(get_dialog_data(so.name)["only_percentage"])
+				with self.assertRaisesRegex(frappe.ValidationError, "Only a percentage"):
+					make_advance_invoice(so.name, args={"mode": "items"})
+				make_advance_invoice(so.name, args={"mode": "percentage", "percentage": 30}).insert()
+
+		so = make_order(
+			items=[{"item_code": ITEM, "qty": 1, "rate": 600}, {"item_code": ITEM_2, "qty": 1, "rate": 400}],
+			discount_percentage=10,
+		)
+		self.assertFalse(get_dialog_data(so.name)["only_percentage"])
+		ai = make_advance_invoice(so.name, args={"mode": "items"})
+		ai.remove(ai.items[1])
+		ai.insert()
+
+		self.assertEqual((flt(ai.discount_amount), flt(ai.net_total)), (60, 540))
 
 	def test_percentage_out_of_range_is_rejected(self):
 		so = make_order()
@@ -651,6 +738,20 @@ class TestAdvanceInvoiceCreation(IntegrationTestCase):
 			draft = map_docs(MAKE_ADVANCE_INVOICE, json.dumps([so.name]), draft.as_json(), json.dumps(args))
 			self.assertEqual(len(draft.items), 1)
 			self.assertEqual(flt(draft.net_total), net_total)
+
+	def test_getting_items_again_takes_the_dates_of_the_order(self):
+		so = make_order(1000)
+		so.db_set({"from_date": "2027-02-01", "to_date": "2027-02-28"})
+		draft = make_advance_invoice(so.name, args={"mode": "items"})
+		draft.insert()
+		so.db_set({"from_date": None, "to_date": "2027-03-31"})
+
+		draft = map_docs(MAKE_ADVANCE_INVOICE, json.dumps([so.name]), draft.as_json(), json.dumps({}))
+		draft.save()
+
+		self.assertEqual(getdate(draft.delivery_date), getdate(so.delivery_date))
+		self.assertIsNone(draft.from_date)
+		self.assertEqual(getdate(draft.to_date), getdate("2027-03-31"))
 
 
 class TestAdvanceInvoicePricing(IntegrationTestCase):
@@ -784,6 +885,27 @@ class TestAdvanceInvoiceDueDate(IntegrationTestCase):
 		self.assertEqual(len(ai.payment_schedule), 1)
 		self.assertEqual(getdate(ai.due_date), getdate(add_days(ai.posting_date, 21)))
 		self.assertFalse(ai.payment_terms_template)
+
+	def test_credit_days_default_applies_while_the_settings_were_never_saved(self):
+		# An upgraded site has no Singles rows for a new field.
+		frappe.db.savepoint("no_settings")
+		self.addCleanup(frappe.clear_document_cache, "Advance Invoice Settings", "Advance Invoice Settings")
+		self.addCleanup(frappe.db.rollback, save_point="no_settings")
+		frappe.db.delete("Singles", {"doctype": "Advance Invoice Settings"})
+		frappe.clear_document_cache("Advance Invoice Settings", "Advance Invoice Settings")
+
+		ai = make_advance_invoice(make_order().name, args={"mode": "items"})
+
+		self.assertEqual(getdate(ai.due_date), getdate(add_days(ai.posting_date, 8)))
+
+	def test_multi_row_template_next_to_a_one_row_schedule_is_refused(self):
+		ai = make_advance_invoice(make_order().name, args={"mode": "percentage", "percentage": 30})
+		ai.insert()
+		template = make_two_term_template()
+
+		ai.payment_terms_template = template
+
+		self.assertRaisesRegex(frappe.ValidationError, template, ai.save)
 
 	def test_template_picked_on_the_draft_is_kept_when_the_schedule_is_emptied(self):
 		ai = make_advance_invoice(make_order().name, args={"mode": "percentage", "percentage": 30})
@@ -1103,16 +1225,34 @@ class TestAdvanceInvoicePayment(IntegrationTestCase):
 			with self.assertRaises(frappe.ValidationError):
 				pe.insert()
 
-	def test_linked_payment_references_one_order_only(self):
-		ai = submitted_advance_invoice(make_order(1000), 20)
-		si = make_sales_invoice(make_order(1000).name)
-		si.insert()
-		si.submit()
+	def test_linked_payment_references_only_the_order_and_its_invoices(self):
+		so = make_order(1000)
+		ai = submitted_advance_invoice(so, 20)
+		unrelated = make_sales_invoice(make_order(1000).name)
+		unrelated.insert()
+		unrelated.submit()
+		own = make_sales_invoice(so.name)
+		own.items[0].qty = 1
+		own.insert()
+		own.submit()
 
-		pe = make_payment_entry(ai.name)
-		pe.reference_date = nowdate()
-		add_reference(pe, "Sales Invoice", si.name, 100)
-		pe.insert()  # an invoice next to the order is fine
+		def payment(invoice, advance_invoice):
+			pe = make_payment_entry(ai.name)
+			pe.advance_invoice = advance_invoice
+			pe.reference_date = nowdate()
+			add_reference(pe, "Sales Invoice", invoice.name, 100)
+			return pe
+
+		# The whole payment would count towards the Advance Invoice.
+		with self.assertRaisesRegex(
+			frappe.ValidationError, f"can only reference Sales Order.*{unrelated.name}"
+		):
+			payment(unrelated, ai.name).insert()
+
+		# Not linked by itself, so a plain payment.
+		self.assertFalse(payment(unrelated, None).insert().advance_invoice)
+
+		pe = payment(own, None).insert()
 		self.assertEqual(pe.advance_invoice, ai.name)
 
 		# Two rows for the same order, as ERPNext makes them per payment term, are one order.
@@ -1124,6 +1264,36 @@ class TestAdvanceInvoicePayment(IntegrationTestCase):
 		# With a second order the whole payment would count towards the invoice.
 		add_reference(pe, "Sales Order", make_order(1000).name, 100)
 		self.assertRaisesRegex(frappe.ValidationError, "can only reference Sales Order", pe.save)
+
+	def test_payment_moved_to_a_partial_invoice_and_back_stays_paid(self):
+		so = make_order(items=[{"item_code": ITEM, "qty": 10, "rate": 100}])
+		ai = submitted_advance_invoice(so, 50)
+		pay(ai)
+
+		# ERPNext moves the references of the payment without validating it.
+		partial_final_invoice(so, 3).cancel()
+		si = partial_final_invoice(so, 3)
+
+		self.assertTrue(si.advances)
+		self.assertEqual(frappe.db.get_value("Advance Invoice", ai.name, "status"), "Paid")
+
+	def test_amended_payment_keeps_the_invoice_of_the_order(self):
+		so = make_order(items=[{"item_code": ITEM, "qty": 10, "rate": 100}])
+		ai = submitted_advance_invoice(so, 50)
+		pe = pay(ai)
+		partial_final_invoice(so, 3)
+		pe.reload()
+		pe.cancel()
+
+		amended = frappe.copy_doc(pe)
+		amended.amended_from = pe.name
+		amended.docstatus = 0
+		amended.insert()
+
+		self.assertEqual(
+			{row.reference_doctype for row in amended.references}, {"Sales Order", "Sales Invoice"}
+		)
+		self.assertEqual(amended.advance_invoice, ai.name)
 
 	def test_payment_for_several_orders_gets_no_link(self):
 		so = make_order(1000)
@@ -1365,6 +1535,22 @@ class TestSalesOrderListColumn(IntegrationTestCase):
 		make_custom_fields()  # as on migrate
 		self.assertEqual(frappe.get_meta("Sales Order").get_field("advance_invoiced").in_list_view, 1)
 
+	def test_form_learns_whether_to_show_the_payment_buttons_of_erpnext(self):
+		def show_buttons(value):
+			settings = frappe.get_single("Advance Invoice Settings")
+			settings.show_sales_order_payment_buttons = value
+			settings.save()
+
+		original = frappe.db.get_single_value("Advance Invoice Settings", "show_sales_order_payment_buttons")
+		self.addCleanup(show_buttons, original)
+		so = make_order()
+
+		for value in (1, 0):
+			show_buttons(value)
+			# Sales users may not read the settings; the form gets the value with the order.
+			so.run_method("onload")
+			self.assertEqual(so.get_onload().show_sales_order_payment_buttons, value)
+
 
 class TestFinalInvoice(IntegrationTestCase):
 	def test_final_invoice_deducts_paid_advances_only(self):
@@ -1588,6 +1774,27 @@ class TestFinalInvoice(IntegrationTestCase):
 		# The final invoice names this Advance Invoice and its VAT.
 		with self.assertRaisesRegex(frappe.ValidationError, si.name):
 			make_advance_return(ai.name).insert()
+
+	def test_cancellation_invoice_stays_once_a_final_invoice_deducts_the_payment(self):
+		# Another customer: the payment ends unallocated, and the tests of this class share a transaction.
+		so = make_order(1000, customer=OTHER_CUSTOMER)
+		ai = submitted_advance_invoice(so, 50)
+		pay(ai)
+		storno = make_advance_return(ai.name).insert()
+		storno.submit()
+		si = make_sales_invoice(so.name)
+		si.set_advances()
+		si.insert()
+		si.submit()
+
+		# Cancelling it would turn the plain payment on that invoice back into one of ai.
+		with self.assertRaisesRegex(frappe.ValidationError, f"{si.name}.*{ai.title}"):
+			storno.cancel()
+
+		si.cancel()
+		storno.reload()
+		storno.cancel()
+		self.assertEqual(frappe.db.get_value("Advance Invoice", ai.name, "status"), "Paid")
 
 	def test_paid_invoice_with_cancellation_is_deducted_as_plain_payment(self):
 		so = make_order(1000)

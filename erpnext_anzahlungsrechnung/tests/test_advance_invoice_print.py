@@ -1,5 +1,6 @@
 """The standard print format renders an Advance Invoice whose rows add up."""
 
+import json
 import re
 
 import frappe
@@ -12,6 +13,7 @@ from frappe.utils import add_days, nowdate
 from erpnext_anzahlungsrechnung.advance_invoice.print_format import (
 	PRINT_FORMAT_NAME,
 	SALES_INVOICE_PRINT_FORMAT_NAME,
+	get_tax_base,
 	set_default_print_format,
 )
 from erpnext_anzahlungsrechnung.erpnext_anzahlungsrechnung.doctype.advance_invoice.advance_invoice import (
@@ -107,10 +109,14 @@ class TestAdvanceInvoicePrint(IntegrationTestCase):
 			taxes=(VAT_19, seven_percent),
 		)
 
-		html = " ".join(render(submitted_advance_invoice(so, 50)).split())
+		ai = submitted_advance_invoice(so, 50)
+		html = " ".join(render(ai).split())
 
 		self.assertIn(f"VAT 19 % (on {frappe.utils.fmt_money(300, currency='EUR')})", html)
 		self.assertIn(f"VAT 7 % (on {frappe.utils.fmt_money(200, currency='EUR')})", html)
+		# A line without an entry for the account is taxed at the rate of the row, as ERPNext does.
+		ai.items[0].item_tax_rate = json.dumps({"Umsatzsteuer 7 % - _TC2": 0})
+		self.assertEqual(get_tax_base(ai, ai.taxes[0]), 300)
 
 	def test_prices_including_tax_are_printed_net(self):
 		so = make_order(1190, taxes=({**VAT_19, "included_in_print_rate": 1},))

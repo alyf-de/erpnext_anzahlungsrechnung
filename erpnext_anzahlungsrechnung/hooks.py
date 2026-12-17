@@ -170,6 +170,9 @@ doc_events = {
 			"erpnext_anzahlungsrechnung.advance_invoice.accounting.on_consumer_cancel",
 		],
 	},
+	"Sales Order": {
+		"onload": "erpnext_anzahlungsrechnung.advance_invoice.sales_order.onload",
+	},
 	"Sales Invoice": {
 		"after_einvoice_generation": "erpnext_anzahlungsrechnung.advance_invoice.einvoice.add_advance_payments_note",
 		"validate": "erpnext_anzahlungsrechnung.advance_invoice.sales_invoice.validate",

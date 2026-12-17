@@ -2,6 +2,21 @@
 // License: MIT. See license.txt
 
 frappe.ui.form.on("Sales Order", {
+	setup(frm) {
+		// ERPNext adds its buttons in cscript.refresh, after the refresh handlers of this
+		// file; custom_refresh runs after it. Without the buttons, ERPNext's
+		// custom_make_buttons also hide the "+" in the Connections. A handler set before
+		// (Client Script, another app) runs first.
+		const previous = frm.cscript.custom_refresh;
+		frm.cscript.custom_refresh = function (...args) {
+			previous?.apply(this, args);
+			if (!frm.doc.__onload?.show_sales_order_payment_buttons) {
+				frm.remove_custom_button(__("Payment"), __("Create"));
+				frm.remove_custom_button(__("Payment Request"), __("Create"));
+			}
+		};
+	},
+
 	refresh(frm) {
 		if (
 			frm.doc.docstatus === 1 &&

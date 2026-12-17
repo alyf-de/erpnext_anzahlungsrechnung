@@ -60,6 +60,22 @@ def set_advance_invoice_on_advances(doc):
 			row.advance_invoice = advance_invoice_by_payment.get(row.reference_name)
 
 
+def get_line_rates(items, tax) -> list:
+	"""The rate of each item for the tax row: an Item Tax Template sets it per account.
+	An account missing there is charged at the row's rate, as ERPNext does."""
+	return [json.loads(item.item_tax_rate or "{}").get(tax.account_head, tax.rate) for item in items]
+
+
+def get_tax_base(items, tax) -> float:
+	"""The net amount of the items that carry a rate for the tax row."""
+	# ponytail: two percentage rows on the same items (a surcharge) each state that net.
+	return sum(
+		flt(item.net_amount)
+		for item, rate in zip(items, get_line_rates(items, tax), strict=True)
+		if flt(rate)
+	)
+
+
 def get_vat_share(advance_invoice: str, gross: float, precision: int) -> list[frappe._dict]:
 	"""The VAT rows of an Advance Invoice (all but "Actual" charges), scaled to
 	the part ``gross`` of its grand total: ``description``, ``rate``, ``account_head``,
@@ -82,18 +98,10 @@ def get_vat_share(advance_invoice: str, gross: float, precision: int) -> list[fr
 		fields=["net_amount", "item_tax_rate"],
 	)
 
-	def line_rates(row):
-		"""The rate of each item for the row: an Item Tax Template sets it per account."""
-		return [json.loads(item.item_tax_rate or "{}").get(row.account_head, row.rate) for item in items]
-
-	def net_amount(row):
-		# ponytail: two percentage rows on the same items (a surcharge) each state that net.
-		return sum(item.net_amount for item, rate in zip(items, line_rates(row), strict=True) if flt(rate))
-
 	def vat_rate(row):
 		"""The rate saved on the lines if they agree on one (0 and "N/A" do not count);
 		else the row's, else the account's."""
-		saved_rates = {flt(rate) for rate in line_rates(row)} - {0}
+		saved_rates = {flt(rate) for rate in get_line_rates(items, row)} - {0}
 		if len(saved_rates) == 1:
 			return saved_rates.pop()
 		return flt(row.rate) or flt(frappe.get_cached_value("Account", row.account_head, "tax_rate"))
@@ -104,7 +112,7 @@ def get_vat_share(advance_invoice: str, gross: float, precision: int) -> list[fr
 			rate=vat_rate(row),
 			account_head=row.account_head,
 			tax_amount=flt(row.tax_amount_after_discount_amount * share, precision),
-			net_amount=flt(net_amount(row) * share, precision),
+			net_amount=flt(get_tax_base(items, row) * share, precision),
 		)
 		for row in vat_rows
 	]
@@ -135,7 +143,7 @@ def get_advance_payments(doc) -> list[frappe._dict]:
 		advance_invoice = advance_invoice_by_payment.get(row.reference_name)
 		if advance_invoice:
 			payment.title = frappe.db.get_value("Advance Invoice", advance_invoice, "title")
-			# ponytail: each payment is rounded on its own, so three or more payments on
+			# ponytail: each payment is rounded on its own, so two or more payments on
 			# one Advance Invoice can state a cent more or less VAT in total than the
 			# invoice. Give the last payment the remainder if that ever matters.
 			payment.taxes = get_vat_share(advance_invoice, amount, precision)

@@ -33,6 +33,7 @@ class AdvanceInvoiceSettings(Document):
 		item_description: DF.SmallText | None
 		item_name: DF.Data | None
 		show_advance_in_sales_order_list: DF.Check
+		show_sales_order_payment_buttons: DF.Check
 		uom: DF.Link | None
 	# end: auto-generated types
 
