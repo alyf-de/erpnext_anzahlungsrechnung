@@ -237,6 +237,43 @@ class TestAdvanceInvoiceCreation(IntegrationTestCase):
 		self.assertEqual(getdate(ai.po_date), getdate("2026-01-15"))
 		self.assertEqual(ai.company_tax_id, "DE123456789")
 
+	def test_expected_dates_come_from_the_order_and_can_be_changed_on_the_draft(self):
+		so = make_order()
+		so.db_set({"from_date": "2027-02-01", "to_date": "2027-02-28"})
+
+		for mode in ("items", "percentage"):
+			with self.subTest(mode=mode):
+				ai = make_advance_invoice(so.name, args={"mode": mode, "percentage": 30})
+				ai.insert()
+
+				self.assertEqual(getdate(ai.delivery_date), getdate(so.delivery_date))
+				self.assertEqual(getdate(ai.from_date), getdate("2027-02-01"))
+				self.assertEqual(getdate(ai.to_date), getdate("2027-02-28"))
+
+		ai.delivery_date = "2027-03-15"
+		ai.from_date = None
+		ai.save()
+		ai.reload()
+		self.assertEqual(getdate(ai.delivery_date), getdate("2027-03-15"))
+		self.assertIsNone(ai.from_date)
+		self.assertEqual(getdate(ai.to_date), getdate("2027-02-28"))
+
+		ai.submit()
+		ai.delivery_date = "2027-04-01"
+		with self.assertRaises(frappe.UpdateAfterSubmitError):
+			ai.save()
+
+	def test_service_period_must_not_end_before_it_starts(self):
+		ai = make_advance_invoice(make_order().name, args={"mode": "items"})
+		ai.from_date = "2027-03-01"
+		ai.to_date = "2027-02-28"
+
+		with self.assertRaises(frappe.exceptions.InvalidDates):
+			ai.insert()
+
+		ai.to_date = "2027-03-01"
+		ai.insert()
+
 	def test_advance_invoice_is_never_rounded(self):
 		# With a smallest fraction of 0.05 ERPNext would round 595.06 to 595.05, and the
 		# payment schedule would ask for less than the outstanding amount.

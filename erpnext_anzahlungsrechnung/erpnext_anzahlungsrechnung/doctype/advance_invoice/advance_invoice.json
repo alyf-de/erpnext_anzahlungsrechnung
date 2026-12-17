@@ -28,6 +28,11 @@
   "amended_from",
   "is_return",
   "return_against",
+  "section_expected_delivery",
+  "delivery_date",
+  "column_break_expected_delivery",
+  "from_date",
+  "to_date",
   "section_address",
   "customer_address",
   "address_display",
@@ -773,6 +778,34 @@
    "label": "Closed",
    "no_copy": 1,
    "read_only": 1
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "section_expected_delivery",
+   "fieldtype": "Section Break",
+   "label": "Expected Delivery or Service"
+  },
+  {
+   "fieldname": "delivery_date",
+   "fieldtype": "Date",
+   "label": "Expected Delivery or Service Date",
+   "print_hide": 1
+  },
+  {
+   "fieldname": "column_break_expected_delivery",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "from_date",
+   "fieldtype": "Date",
+   "label": "Expected Service Period From",
+   "print_hide": 1
+  },
+  {
+   "fieldname": "to_date",
+   "fieldtype": "Date",
+   "label": "Expected Service Period To",
+   "print_hide": 1
   }
  ],
  "grid_page_length": 50,
@@ -786,7 +819,7 @@
    "link_fieldname": "advance_invoice"
   }
  ],
- "modified": "2026-12-16 19:51:59.388642",
+ "modified": "2026-12-17 16:43:22.101388",
  "modified_by": "Administrator",
  "module": "ERPNext Anzahlungsrechnung",
  "name": "Advance Invoice",

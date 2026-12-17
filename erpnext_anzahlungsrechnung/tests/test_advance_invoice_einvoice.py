@@ -44,6 +44,10 @@ NAMESPACES = {
 	"udt": "urn:un:unece:uncefact:data:standard:UnqualifiedDataType:100",
 }
 PREPAYMENT_TYPE_CODE_WARNING = "[BR-DE-17]"
+DELIVERY_DATE = (
+	"//ram:ApplicableHeaderTradeDelivery/ram:ActualDeliverySupplyChainEvent/ram:OccurrenceDateTime"
+)
+PERIOD = "//ram:ApplicableHeaderTradeSettlement/ram:BillingSpecifiedPeriod"
 
 
 def before_einvoice_generation(doc, method=None):
@@ -220,22 +224,50 @@ class TestAdvanceInvoiceEInvoice(IntegrationTestCase):
 
 		self.assertEqual(xml_value(ai._einvoice_xml_bytes, "//rsm:ExchangedDocument/ram:ID"), ai.title)
 
-	def test_delivery_date_is_the_orders_or_left_out(self):
+	def test_delivery_date_is_the_one_on_the_invoice_not_the_orders(self):
 		so = self.make_order()
 		ai = self.make_advance_invoice(so)
-		delivery = (
-			"//ram:ApplicableHeaderTradeDelivery/ram:ActualDeliverySupplyChainEvent/ram:OccurrenceDateTime"
-		)
 
+		delivery_date = getdate(so.delivery_date)
 		xml = self.assert_valid(ai, "EN 16931")
-		self.assertEqual(xml_date(xml, delivery), getdate(so.delivery_date))
-		self.assertNotEqual(getdate(so.delivery_date), getdate(ai.posting_date))
+		self.assertEqual(xml_date(xml, DELIVERY_DATE), delivery_date)
+		self.assertNotEqual(delivery_date, getdate(ai.posting_date))
 
+		so.db_set("delivery_date", add_days(delivery_date, 30))
+		xml = self.assert_valid(ai, "EN 16931")
+		self.assertEqual(xml_date(xml, DELIVERY_DATE), delivery_date)
+
+	def test_without_a_delivery_date_the_xml_has_none(self):
+		so = self.make_order()
 		so.db_set("delivery_date", None)
+		ai = self.make_advance_invoice(so)
+		self.assertIsNone(ai.delivery_date)
+
 		for profile in ("EN 16931", "EXTENDED", "XRECHNUNG"):
 			with self.subTest(profile=profile):
 				xml = self.assert_valid(ai, profile)
-				self.assertIsNone(xml_date(xml, delivery))
+				self.assertIsNone(xml_date(xml, DELIVERY_DATE))
+				self.assertIsNone(xml_value(xml, f"{PERIOD}/ram:StartDateTime"))
+				self.assertIsNone(xml_value(xml, f"{PERIOD}/ram:EndDateTime"))
+
+	def test_service_period_is_written_to_the_billing_period(self):
+		for from_date, to_date in (
+			("2027-02-01", "2027-02-28"),
+			("2027-02-01", None),
+			(None, "2027-02-28"),
+		):
+			so = self.make_order()
+			so.db_set({"delivery_date": None, "from_date": from_date, "to_date": to_date})
+			ai = self.make_advance_invoice(so)
+			for profile in ("EN 16931", "EXTENDED", "XRECHNUNG"):
+				with self.subTest(from_date=from_date, to_date=to_date, profile=profile):
+					xml = self.assert_valid(ai, profile)
+
+					start = xml_date(xml, f"{PERIOD}/ram:StartDateTime")
+					end = xml_date(xml, f"{PERIOD}/ram:EndDateTime")
+					self.assertEqual(start, from_date and getdate(from_date))
+					self.assertEqual(end, to_date and getdate(to_date))
+					self.assertIsNone(xml_date(xml, DELIVERY_DATE))
 
 	def test_cancellation_is_a_credit_note_referencing_the_original_number(self):
 		original = self.make_advance_invoice(self.make_order())
@@ -251,6 +283,20 @@ class TestAdvanceInvoiceEInvoice(IntegrationTestCase):
 				self.assertEqual(
 					xml_value(xml, "//ram:InvoiceReferencedDocument/ram:IssuerAssignedID"), original.title
 				)
+
+	def test_cancellation_states_the_dates_of_the_original(self):
+		so = self.make_order()
+		so.db_set({"from_date": "2027-02-01", "to_date": "2027-02-28"})
+		original = self.make_advance_invoice(so)
+		storno = make_advance_return(original.name)
+		storno.insert()
+		storno.submit()
+
+		xml = self.assert_valid(storno, "EN 16931")
+
+		self.assertEqual(xml_date(xml, DELIVERY_DATE), getdate(so.delivery_date))
+		self.assertEqual(xml_date(xml, f"{PERIOD}/ram:StartDateTime"), getdate("2027-02-01"))
+		self.assertEqual(xml_date(xml, f"{PERIOD}/ram:EndDateTime"), getdate("2027-02-28"))
 
 	def test_generation_hooks_fire_for_advance_invoice(self):
 		ai = self.make_advance_invoice(self.make_order())

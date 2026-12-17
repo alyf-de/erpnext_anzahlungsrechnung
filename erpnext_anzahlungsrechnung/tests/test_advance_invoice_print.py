@@ -6,7 +6,8 @@ import frappe
 from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_entry
 from erpnext.selling.doctype.sales_order.sales_order import make_sales_invoice
 from frappe.tests import IntegrationTestCase
-from frappe.utils import nowdate
+from frappe.translate import print_language
+from frappe.utils import add_days, nowdate
 
 from erpnext_anzahlungsrechnung.advance_invoice.print_format import (
 	PRINT_FORMAT_NAME,
@@ -30,6 +31,10 @@ from erpnext_anzahlungsrechnung.tests.test_advance_invoice import (
 
 def render(doc) -> str:
 	return frappe.get_print("Advance Invoice", doc.name, print_format=PRINT_FORMAT_NAME, no_letterhead=1)
+
+
+def printed_text(doc) -> str:
+	return " ".join(re.sub(r"<[^>]+>", " ", render(doc)).split())
 
 
 class TestAdvanceInvoicePrint(IntegrationTestCase):
@@ -127,6 +132,76 @@ class TestAdvanceInvoicePrint(IntegrationTestCase):
 
 		self.assertIn("(Draft)", html)
 		self.assertNotIn(f"invoice number {ai.title}", html)
+
+	def test_expected_delivery_or_service_is_one_line_by_what_is_known(self):
+		def draft(**dates):
+			ai = make_advance_invoice(make_order(1000).name, args={"mode": "items"})
+			ai.update({"delivery_date": None, "from_date": None, "to_date": None, **dates})
+			ai.insert()
+			return ai
+
+		ai = draft(delivery_date="2027-01-15", from_date="2027-02-01", to_date="2027-02-28")
+		from_date, to_date = ai.get_formatted("from_date"), ai.get_formatted("to_date")
+		text = printed_text(ai)
+		self.assertIn(f"Expected Service Period: {from_date} \u2013 {to_date}", text)
+		self.assertNotIn("Expected Delivery or Service Date", text)
+
+		text = printed_text(draft(from_date="2027-02-01"))
+		self.assertIn(f"Expected Service Period: from {from_date} onwards", text)
+
+		text = printed_text(draft(to_date="2027-02-28"))
+		self.assertIn(f"Expected Service Period: until {to_date}", text)
+
+		ai = draft(delivery_date="2027-01-15")
+		text = printed_text(ai)
+		self.assertIn(f"Expected Delivery or Service Date: {ai.get_formatted('delivery_date')}", text)
+		self.assertNotIn("Service Period", text)
+
+		text = printed_text(draft())
+		self.assertIn("Delivery or Service Date: not yet agreed", text)
+		self.assertNotIn("Expected", text)
+
+	def test_expected_delivery_or_service_is_printed_in_the_language_of_the_print(self):
+		translation = frappe.get_doc(
+			{
+				"doctype": "Translation",
+				"language": "de",
+				"source_text": "not yet agreed",
+				"translated_text": "noch offen (Test)",
+			}
+		).insert()
+		self.addCleanup(translation.delete)
+		ai = make_advance_invoice(make_order(1000).name, args={"mode": "items"})
+		ai.update({"delivery_date": None, "from_date": None, "to_date": None})
+		ai.insert()
+
+		with print_language("de"):
+			text = printed_text(ai)
+
+		self.assertIn("noch offen (Test)", text)
+		self.assertNotIn("not yet agreed", text)
+
+	def test_the_print_does_not_read_the_date_from_the_order(self):
+		so = make_order(1000)
+		ai = submitted_advance_invoice(so, 30)
+		so.db_set("delivery_date", add_days(so.delivery_date, 30))
+
+		text = printed_text(ai)
+
+		self.assertIn(f"Expected Delivery or Service Date: {ai.get_formatted('delivery_date')}", text)
+		self.assertNotIn(frappe.utils.formatdate(so.delivery_date), text)
+
+	def test_cancellation_invoice_prints_no_expected_delivery_or_service(self):
+		so = make_order(1000)
+		so.db_set({"from_date": "2027-02-01", "to_date": "2027-02-28"})
+		storno = make_advance_return(submitted_advance_invoice(so, 30).name)
+		storno.insert()
+		storno.submit()
+
+		text = printed_text(storno)
+
+		self.assertNotIn("Service Period", text)
+		self.assertNotIn("Delivery or Service Date", text)
 
 	def test_storno_refers_to_the_cancelled_invoice(self):
 		ai = submitted_advance_invoice(make_order(1000), 30)

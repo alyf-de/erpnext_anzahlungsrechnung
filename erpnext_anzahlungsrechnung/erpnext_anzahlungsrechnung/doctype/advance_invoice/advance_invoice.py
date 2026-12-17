@@ -70,11 +70,13 @@ class AdvanceInvoice(SellingController):
 		customer: DF.Link
 		customer_address: DF.Link | None
 		customer_name: DF.Data | None
+		delivery_date: DF.Date | None
 		disable_rounded_total: DF.Check
 		discount_amount: DF.Currency
 		due_date: DF.Date | None
 		einvoice_is_correct: DF.Check
 		einvoice_profile: DF.Literal["", "BASIC", "EN 16931", "EXTENDED", "XRECHNUNG"]
+		from_date: DF.Date | None
 		grand_total: DF.Currency
 		ignore_pricing_rule: DF.Check
 		in_words: DF.Data | None
@@ -121,6 +123,7 @@ class AdvanceInvoice(SellingController):
 		tc_name: DF.Link | None
 		terms: DF.TextEditor | None
 		title: DF.Data | None
+		to_date: DF.Date | None
 		total: DF.Currency
 		total_qty: DF.Float
 		total_taxes_and_charges: DF.Currency
@@ -146,6 +149,7 @@ class AdvanceInvoice(SellingController):
 		if self.is_return:
 			self.validate_cancels_in_full()
 		self.validate_with_sales_order()
+		self.validate_from_to_dates("from_date", "to_date")
 		self.set_payment_schedule()
 		self.set_due_date()
 		self.calculate_outstanding_amount()
@@ -575,7 +579,7 @@ def make_advance_invoice(
 	- "percentage": one line per item tax template, billing ``args["percentage"]``
 	  percent of that group's net amount.
 
-	``args`` arrives as an argument from ``erpnext.utils.map_current_doc`` (form:
+	``args`` arrives as an argument from ``frappe.model.mapper.map_docs`` (form:
 	"Get Items from Sales Order", maps into the open draft) and through
 	``frappe.flags.args`` from ``frappe.model.open_mapped_doc`` (Sales Order).
 	"""
@@ -616,7 +620,13 @@ def make_advance_invoice(
 	table_maps = {
 		"Sales Order": {
 			"doctype": "Advance Invoice",
-			"field_map": {"name": "sales_order"},
+			# The dates are no_copy on the order, so they need an entry each.
+			"field_map": {
+				"name": "sales_order",
+				"delivery_date": "delivery_date",
+				"from_date": "from_date",
+				"to_date": "to_date",
+			},
 			# Keep the order's prices: no pricing rules on the Advance Invoice.
 			"field_no_map": ["ignore_pricing_rule"],
 			"validation": {"docstatus": ["=", 1]},

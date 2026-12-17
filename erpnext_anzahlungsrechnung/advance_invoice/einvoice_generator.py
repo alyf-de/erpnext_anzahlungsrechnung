@@ -12,7 +12,7 @@ from frappe.utils import flt, getdate
 # Sales Invoice fields the base class reads as attributes. An Advance Invoice
 # has none of them. total_advance is still read by the base class's totals,
 # before _set_totals below overwrites them.
-MISSING_SALES_INVOICE_FIELDS = ("incoterm", "named_place", "from_date", "to_date", "total_advance")
+MISSING_SALES_INVOICE_FIELDS = ("incoterm", "named_place", "total_advance")
 
 
 class AdvanceInvoiceGenerator(SalesInvoiceGenerator):
@@ -40,8 +40,8 @@ class AdvanceInvoiceGenerator(SalesInvoiceGenerator):
 
 	def set_references(self) -> None:
 		super().set_references()
-		# The base class reads the order from the lines (percentage lines have none),
-		# and only for EXTENDED. The BASIC schema has no seller order (BT-14).
+		# The base class reads the order from the lines (those of a Cancellation Invoice
+		# and of duplicates have none), and only for EXTENDED. The BASIC schema has no seller order (BT-14).
 		if self.profile > EInvoiceProfile.BASIC:
 			self.doc.trade.agreement.seller_order.issuer_assigned_id = self.invoice.sales_order
 
@@ -54,10 +54,9 @@ class AdvanceInvoiceGenerator(SalesInvoiceGenerator):
 	def _add_delivery_date(self):
 		# The base class would state the posting date as delivery date. BT-72 means the
 		# actual delivery date; for a prepayment invoice we state the planned one on
-		# purpose. To be confirmed with a tax adviser.
-		delivery_date = frappe.db.get_value("Sales Order", self.invoice.sales_order, "delivery_date")
-		if delivery_date:
-			self.doc.trade.delivery.event.occurrence = getdate(delivery_date)
+		# purpose (frozen on the invoice). To be confirmed with a tax adviser.
+		if self.invoice.delivery_date:
+			self.doc.trade.delivery.event.occurrence = getdate(self.invoice.delivery_date)
 
 	def _set_totals(self):
 		super()._set_totals()

@@ -71,10 +71,28 @@
 				<td class="text-right">{{ doc.company_tax_id }}</td>
 			</tr>
 			{% endif %}
-			{% if so.delivery_date and not doc.is_return %}
+			{% if not doc.is_return %}
+			{#- UStAE 14.8 (4): the expected time of the supply, or that it is not agreed yet. -#}
+			{% if doc.from_date or doc.to_date %}
+				{% set supply_label = _("Expected Service Period") %}
+				{% if doc.from_date and doc.to_date %}
+					{% set supply_value = doc.get_formatted("from_date") ~ " – " ~ doc.get_formatted("to_date") %}
+				{% elif doc.from_date %}
+					{#- Not "from {0}": ERPNext translates that as "aus {0}". -#}
+					{% set supply_value = _("from {0} onwards").format(doc.get_formatted("from_date")) %}
+				{% else %}
+					{% set supply_value = _("until {0}").format(doc.get_formatted("to_date")) %}
+				{% endif %}
+			{% elif doc.delivery_date %}
+				{% set supply_label = _("Expected Delivery or Service Date") %}
+				{% set supply_value = doc.get_formatted("delivery_date") %}
+			{% else %}
+				{% set supply_label = _("Delivery or Service Date") %}
+				{% set supply_value = _("not yet agreed") %}
+			{% endif %}
 			<tr>
-				<td>{{ _("Expected Delivery") }}:</td>
-				<td class="text-right">{{ so.get_formatted("delivery_date") }}</td>
+				<td>{{ supply_label }}:</td>
+				<td class="text-right">{{ supply_value }}</td>
 			</tr>
 			{% endif %}
 		</table>
