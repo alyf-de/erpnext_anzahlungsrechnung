@@ -1,0 +1,14 @@
+app: erpnext_anzahlungsrechnung
+canonical: en
+locales: [en, de]
+tone: concise, non-technical
+topics:
+  - setup
+  - advance-invoice
+  - payment
+  - final-invoice
+  - cancellation
+  - vat-on-advance-payments
+overrides:
+  setup: { roles: [System Manager, Accounts Manager] }
+screenshots: false
