@@ -7,6 +7,7 @@ Sales Invoice bills the full order and deducts only paid advances.
 
 import json
 import re
+from unittest.mock import patch
 
 import frappe
 from erpnext.accounts.doctype.payment_entry.payment_entry import get_payment_entry
@@ -1543,6 +1544,20 @@ class TestSalesOrderListColumn(IntegrationTestCase):
 			bootinfo = frappe._dict()
 			extend_bootinfo(bootinfo)
 			self.assertEqual(bootinfo.show_advance_in_sales_order_list, value)
+
+	def test_desk_boots_while_the_settings_doctype_is_missing(self):
+		# A migration from the old solution stops before the DocType exists: no Singles rows,
+		# and loading the document fails as it does for a DocType that is not there.
+		frappe.db.savepoint("no_doctype")
+		self.addCleanup(frappe.clear_document_cache, "Advance Invoice Settings", "Advance Invoice Settings")
+		self.addCleanup(frappe.db.rollback, save_point="no_doctype")
+		frappe.db.delete("Singles", {"doctype": "Advance Invoice Settings"})
+		bootinfo = frappe._dict()
+
+		with patch("frappe.get_cached_doc", side_effect=ImportError("Module import failed")):
+			extend_bootinfo(bootinfo)
+
+		self.assertEqual(bootinfo.show_advance_in_sales_order_list, 0)
 
 	def test_advance_invoiced_stays_out_of_the_list_view(self):
 		# The bar is drawn in the column "% Amount Billed"; migrate removes the old column.
