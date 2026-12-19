@@ -38,4 +38,6 @@ With the [banking](https://github.com/alyf-de/banking) app installed, open **Adv
 
 By default the **Sales Order** form hides ERPNext's _Create → Payment_ and _Create → Payment Request_. They propose the order's outstanding amount, not that of the **Advance Invoice**. Create payments for an order from its **Advance Invoice**. A payment against the **Sales Order** without a link is a plain advance: the **Advance Invoice** stays unpaid, no VAT is booked for the payment, and the final invoice deducts it without stating any VAT. The link cannot be added after submitting; cancel and amend the payment instead.
 
+**Payment Requests** currently do not work with **Advance Invoices**: a **Payment Request** for the **Sales Order** asks for the order's outstanding amount or for rows of its payment schedule, and a payment received through it, also through an online payment link, is not linked to an **Advance Invoice**.
+
 To show the buttons, untick _Hide ERPNext's Payment Buttons on the Sales Order_ in **Advance Invoice Settings**.

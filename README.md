@@ -50,7 +50,7 @@ Earlier versions of this app billed advances with a **Down Payment Invoice**. Th
 
 On `bench migrate` a patch removes the DocTypes **Down Payment Invoice**, **Down Payment Settings**, **Sales Invoice Down Payment** and **Company Down Payment Account**, the print format of the Down Payment Invoice and the old custom fields (e.g. _Invoice Type_ on **Sales Order** and **Sales Invoice**). Database tables, **Journal Entries**, **Payment Entries** and **Sales Invoices** are kept. The old **Sales Invoice** print format is kept too, but no longer lists down payments or the tax rate of an item: check the print formats you use for Sales Invoices.
 
-On a site that holds submitted or cancelled Down Payment Invoices the migration stops and changes nothing. Either switch the app to `version-16-legacy` and migrate again, or move to this version:
+On a site that holds submitted or cancelled Down Payment Invoices the migration stops and changes nothing. Until you take one of the two ways, the site runs the new code on the old data: **Sales Orders** do not open, payments cannot be submitted and **Sales Invoices** for a **Sales Order** cannot be saved; take one right away. Either switch the app to `version-16-legacy` and migrate again, or move to this version:
 
 1. Still on the old version, bill every **Sales Order** that has Down Payment Invoices with its final invoice. Journal Entries of an outstanding Down Payment Invoice are not reversed any more afterwards.
 2. Keep the PDFs of the Down Payment Invoices; they can no longer be opened or printed afterwards.

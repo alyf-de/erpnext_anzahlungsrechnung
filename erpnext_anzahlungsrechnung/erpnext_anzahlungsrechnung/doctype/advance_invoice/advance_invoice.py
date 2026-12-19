@@ -301,7 +301,7 @@ class AdvanceInvoice(SellingController):
 				{
 					# A term with early-payment discount would bring the discount along.
 					"payment_term": None if flt(plan_row.discount) else plan_row.payment_term,
-					"description": plan_row.description,
+					"description": None if flt(plan_row.discount) else plan_row.description,
 					"mode_of_payment": plan_row.mode_of_payment,
 					"due_date": max(getdate(plan_row.due_date), getdate(self.posting_date)),
 					"invoice_portion": 100,
@@ -332,9 +332,7 @@ class AdvanceInvoice(SellingController):
 
 	def before_cancel(self):
 		if self.is_return:
-			# Cancelling a return counts the original again.
 			original = frappe.get_doc("Advance Invoice", self.return_against)
-			original.validate_order_limit()
 			# That invoice states the payment as a plain one, without the original's number and VAT.
 			payments = frappe.get_all(
 				"Payment Entry", filters={"advance_invoice": original.name, "docstatus": 1}, pluck="name"
@@ -356,6 +354,8 @@ class AdvanceInvoice(SellingController):
 						"The Cancellation Invoice cannot be cancelled because Sales Invoice {0} has already deducted the payment of {1}."
 					).format(deducted_on[0], original.title)
 				)
+			# Cancelling a return counts the original again.
+			original.validate_order_limit()
 
 	def validate_cancels_in_full(self):
 		"""A submitted return clears the whole original, so it must credit all of it."""
@@ -409,20 +409,17 @@ class AdvanceInvoice(SellingController):
 			self.validate_order_limit()
 
 	def validate_order_limit(self):
-		"""The Advance Invoices of an order may not add up to more than its net total."""
-		invoiced = sum(
-			flt(advance.net_total)
-			for advance in get_invoiced_advances(self.sales_order)
-			if advance.name != self.name
-		)
-		left = flt(frappe.db.get_value("Sales Order", self.sales_order, "net_total")) - invoiced
+		"""What final invoices billed and the Advance Invoices still open may not add up to
+		more than the order's net total."""
+		billed, open_advances, left = get_left_to_invoice(self.sales_order, exclude=self.name)
 		if flt(self.net_total) > left + ROUNDING_TOLERANCE:
 			frappe.throw(
 				_(
-					"Advance Invoices cannot exceed the net total of Sales Order {0}. Already invoiced in advance: {1}, left: {2}."
+					"Advance Invoices cannot exceed what is left to bill of Sales Order {0}. Billed by final invoices: {1}, not yet deducted Advance Invoices: {2}, left: {3}."
 				).format(
 					self.sales_order,
-					fmt_money(invoiced, currency=self.currency),
+					fmt_money(billed, currency=self.currency),
+					fmt_money(open_advances, currency=self.currency),
 					fmt_money(left, currency=self.currency),
 				)
 			)
@@ -537,8 +534,55 @@ def get_invoiced_advances(sales_order: str) -> list:
 			"is_return": 0,
 			"status": ("!=", "Return Issued"),
 		},
-		fields=["name", "net_total", "grand_total", "outstanding_amount"],
+		fields=["name", "net_total", "grand_total", "outstanding_amount", "status"],
 	)
+
+
+def get_left_to_invoice(sales_order: str, exclude: str | None = None) -> tuple[float, float, float]:
+	"""Net amount of the order left to invoice in advance: its net total minus what final
+	invoices billed, minus the net of the Advance Invoices (other than ``exclude``) that no
+	final invoice has deducted yet. Returns billed, open and left."""
+	order = frappe.qb.DocType("Sales Order")
+	item = frappe.qb.DocType("Sales Order Item")
+	net_total, billed_amount, amount = (
+		frappe.qb.from_(order)
+		.join(item)
+		.on(item.parent == order.name)
+		.select(order.net_total, Sum(item.billed_amt), Sum(item.amount))
+		.where(order.name == sales_order)
+		.groupby(order.name)
+	).run()[0]
+	# As per_billed, not rounded: with the precision of a Percent field the last cents of a
+	# large order would be refused.
+	billed = flt(net_total) * flt(billed_amount) / flt(amount) if flt(amount) else 0
+
+	advances = [advance for advance in get_invoiced_advances(sales_order) if advance.name != exclude]
+	deducted = {}
+	# An empty list would match every payment without an Advance Invoice.
+	if advances:
+		# Gross: what the payments of each Advance Invoice are allocated to Sales Invoices.
+		for row in frappe.get_all(
+			"Payment Entry",
+			filters=[
+				["Payment Entry", "advance_invoice", "in", [advance.name for advance in advances]],
+				["Payment Entry", "docstatus", "=", 1],
+				["Payment Entry", "payment_type", "=", "Receive"],
+				["Payment Entry Reference", "reference_doctype", "=", "Sales Invoice"],
+			],
+			fields=["advance_invoice", "`tabPayment Entry Reference`.allocated_amount"],
+		):
+			deducted[row.advance_invoice] = deducted.get(row.advance_invoice, 0) + flt(row.allocated_amount)
+
+	open_advances = 0
+	for advance in advances:
+		# A closed one is not paid (any more); what was paid stays an advance.
+		gross = flt(advance.grand_total) - (
+			flt(advance.outstanding_amount) if advance.status == "Closed" else 0
+		)
+		open_gross = max(0, gross - deducted.get(advance.name, 0))
+		open_advances += open_gross * flt(advance.net_total) / flt(advance.grand_total)
+
+	return billed, open_advances, flt(net_total) - billed - open_advances
 
 
 def update_advance_invoiced(sales_order: str):
@@ -608,6 +652,10 @@ def get_dialog_data(sales_order: str) -> dict:
 		percentage = None
 	else:
 		percentage = flt(frappe.db.get_single_value("Advance Invoice Settings", "default_percentage"))
+	if percentage and flt(order.net_total):
+		# Not more than the limit allows, rounded down.
+		_billed, _open, left = get_left_to_invoice(sales_order)
+		percentage = min(percentage, max(0, int(left / flt(order.net_total) * 10000) / 100))
 
 	return {
 		"percentage": percentage or None,
@@ -676,6 +724,8 @@ def make_advance_invoice(
 		target.delivery_date = source.delivery_date
 		target.from_date = source.from_date
 		target.to_date = source.to_date
+		# Also when empty: set_missing_values would rebuild the taxes from the draft's template.
+		target.taxes_and_charges = source.taxes_and_charges
 
 		if mode == "percentage":
 			# "Get Items from Sales Order" on a draft replaces its lines.

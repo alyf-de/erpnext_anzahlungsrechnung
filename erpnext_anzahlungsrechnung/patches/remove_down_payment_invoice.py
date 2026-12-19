@@ -40,6 +40,11 @@ OVERRIDE = "remove_down_payment_invoices"
 STOP_MESSAGE = """
 ERPNext Anzahlungsrechnung: the migration stopped and changed nothing.
 
+Until you take one of the two ways below, the site runs the code of this version on the old
+data: Sales Orders do not open, payments cannot be submitted (incoming payments from customers
+cannot even be saved), and Sales Invoices for a Sales Order cannot be saved. Take one of the
+two ways right away, before users go on working.
+
 This site holds {total} submitted or cancelled Down Payment Invoices; {on_open_orders} of them
 belong to a Sales Order that is not fully billed. This version of the app bills advances with
 the Advance Invoice (a new DocType). It removes the Down Payment Invoice and does not convert

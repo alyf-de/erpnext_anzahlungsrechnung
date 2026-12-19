@@ -44,9 +44,9 @@ The payment term of an **Advance Invoice** cannot grant an early-payment discoun
 
 ## Limits
 
-- Together, the **Advance Invoices** of an order cannot exceed its net total.
+- What final invoices have billed and the part of the order's **Advance Invoices** that no final invoice has deducted yet cannot exceed its net total together. A closed **Advance Invoice** counts only with what was paid on it.
 - Company, customer and currency must match the **Sales Order**.
-- The customer's receivable account must be in the currency of the **Advance Invoice**.
+- The customer's receivable account must be in the currency of the **Advance Invoice**, so a **Sales Order** in a currency other than that of the customer's receivable account gets no **Advance Invoice**. To record a payment for such an order with ERPNext's own button, untick _Hide ERPNext's Payment Buttons on the Sales Order_ in **Advance Invoice Settings**.
 
 ## Expected delivery or service
 
