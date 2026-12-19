@@ -1,6 +1,6 @@
 ---
 title: Zahlung erfassen
-translated_from_rev: 83a32ac
+translated_from_rev: c6a4f51
 ---
 
 Die Zahlung auf eine **Anzahlungsrechnung** ist eine normale **Zahlung** auf den **Auftrag**, die mit der **Anzahlungsrechnung** verknüpft ist. ERPNext zählt sie als Anzahlung auf den **Auftrag**, und die Schlussrechnung zieht sie ab.
@@ -34,5 +34,7 @@ Ist die App [banking](https://github.com/alyf-de/banking) installiert, werden of
 ## Zahlungsschaltflächen von ERPNext im Auftrag
 
 Standardmäßig blendet das Formular des **Auftrags** ERPNexts _Erstellen → Bezahlung_ und _Erstellen → Zahlungsaufforderung_ aus. Diese schlagen den offenen Betrag des **Auftrags** vor, nicht den der **Anzahlungsrechnung**. Erstellen Sie Zahlungen zu einem **Auftrag** aus seiner **Anzahlungsrechnung**. Eine Zahlung auf den **Auftrag** ohne Verknüpfung ist eine einfache Anzahlung: Die **Anzahlungsrechnung** bleibt unbezahlt, für die Zahlung wird keine Umsatzsteuer gebucht, und die Schlussrechnung zieht sie ab, ohne Umsatzsteuer auszuweisen. Nach dem Buchen lässt sich die Verknüpfung nicht mehr setzen; stornieren und berichtigen Sie dazu die Zahlung.
+
+**Zahlungsaufforderungen** arbeiten derzeit nicht mit **Anzahlungsrechnungen** zusammen: Eine **Zahlungsaufforderung** zum **Auftrag** fordert den offenen Betrag des **Auftrags** oder Zeilen seines Zahlungsplans an, und eine darüber eingehende Zahlung, auch über einen Online-Zahlungslink, wird mit keiner **Anzahlungsrechnung** verknüpft.
 
 Um die Schaltflächen anzuzeigen, entfernen Sie den Haken bei _Zahlungsschaltflächen von ERPNext im Auftrag ausblenden_ in den **Einstellungen Anzahlungsrechnung**.

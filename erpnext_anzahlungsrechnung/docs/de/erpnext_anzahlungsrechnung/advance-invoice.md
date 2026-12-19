@@ -1,6 +1,6 @@
 ---
 title: Anzahlungsrechnung erstellen
-translated_from_rev: 740d5a4
+translated_from_rev: c6a4f51
 ---
 
 Mit einer **Anzahlungsrechnung** berechnen Sie einen **Auftrag**, bevor etwas geliefert ist. Sie ist eine vollständige Rechnung mit eigenem Nummernkreis, bucht aber selbst nichts.
@@ -41,9 +41,9 @@ Die Zahlungsbedingung einer **Anzahlungsrechnung** kann kein Skonto gewähren. E
 
 ## Grenzen
 
-- Zusammen dürfen die **Anzahlungsrechnungen** eines **Auftrags** seine Nettosumme nicht übersteigen.
+- Was Schlussrechnungen abgerechnet haben und der noch von keiner Schlussrechnung abgezogene Teil der **Anzahlungsrechnungen** des **Auftrags** dürfen zusammen seine Nettosumme nicht übersteigen. Eine geschlossene **Anzahlungsrechnung** zählt nur mit dem, was auf sie gezahlt wurde.
 - Unternehmen, Kunde und Währung müssen mit dem **Auftrag** übereinstimmen.
-- Das Forderungskonto des Kunden muss in der Währung der **Anzahlungsrechnung** geführt sein.
+- Das Forderungskonto des Kunden muss in der Währung der **Anzahlungsrechnung** geführt sein; ein **Auftrag** in einer anderen Währung als der des Forderungskontos erhält deshalb keine **Anzahlungsrechnung**. Um zu einem solchen **Auftrag** eine Zahlung über die ERPNext-Schaltfläche zu erfassen, entfernen Sie in den **Einstellungen Anzahlungsrechnung** den Haken bei _Zahlungsschaltflächen von ERPNext im Auftrag ausblenden_.
 
 ## Voraussichtliche Lieferung bzw. Leistung
 
