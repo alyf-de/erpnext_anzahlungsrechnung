@@ -1,6 +1,6 @@
 ---
 title: Einrichtung
-translated_from_rev: 2dd17f9
+translated_from_rev: 08140b4
 ---
 
 Öffnen Sie nach der Installation der App die **Einstellungen Anzahlungsrechnung**. Ändern können sie System-Manager und Leitung Buchhaltung.
@@ -16,7 +16,7 @@ translated_from_rev: 2dd17f9
 | _Buchungsmethode_ | Wie die Umsatzsteuer einer Zahlung gebucht wird: "Kundenkonto" (Standard) oder "Verrechnungskonto". |
 | _Konten für Anzahlungen_ | Für die Methode "Verrechnungskonto": Konto erhaltene Anzahlungen und Verrechnungskonto je Steuerkonto. |
 | _Anzahlung berechnet in der Auftragsliste zeigen_ | In der Liste der **Aufträge** bekommt der Balken der Spalte _% Abgerechneter Betrag_ (grün: durch Schlussrechnungen abgerechnet) eine hellere Verlängerung. Sie zeigt, wie weit der als Anzahlung berechnete Betrag über das hinausreicht, was Schlussrechnungen abgerechnet haben. Nur sichtbar, wo die Spalte angezeigt wird; wirkt nach dem Neuladen der Seite. Standardmäßig aus. |
-| _Zahlungsschaltflächen von ERPNext im Auftrag zeigen_ | Standardmäßig aus: Das Formular des **Auftrags** blendet dann ERPNexts _Erstellen → Bezahlung_ und _Erstellen → Zahlungsaufforderung_ aus, die den offenen Betrag des **Auftrags** vorschlagen, nicht den der **Anzahlungsrechnung**. Zahlungen zu einem **Auftrag** erstellen Sie aus seiner **Anzahlungsrechnung**. |
+| _Zahlungsschaltflächen von ERPNext im Auftrag ausblenden_ | Standardmäßig an: Das Formular des **Auftrags** blendet ERPNexts _Erstellen → Bezahlung_ und _Erstellen → Zahlungsaufforderung_ aus, die den offenen Betrag des **Auftrags** vorschlagen, nicht den der **Anzahlungsrechnung**. Zahlungen zu einem **Auftrag** erstellen Sie aus seiner **Anzahlungsrechnung**. |
 
 ## Vorgaben für Ausgangsrechnungen
 
