@@ -3,74 +3,59 @@ title: VAT on Advance Payments
 order: 60
 roles: [Accounts Manager, Accounts User, System Manager]
 sources: [erpnext_anzahlungsrechnung/advance_invoice/accounting.py, erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/, erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_account/]
-source_rev: 02f50fd
+source_rev: 740ce71
 ---
 
-VAT on an advance is due when the money is received, not when the final invoice is issued. By default ERPNext books an advance payment gross on the customer, without VAT.
+Optionally, the app books the VAT contained in a payment for an **Advance Invoice** as of the payment date, and releases it when a final invoice deducts the payment. Without it, ERPNext books the payment gross on the customer.
 
-The app can book this VAT for you. Switch on _Book VAT on Advance Payments_ in **Advance Invoice Settings**. It is off by default.
+Use this only if the VAT on advance payments is to show in ERPNext's general ledger.
 
-Leave the setting off if your books and VAT return are kept outside ERPNext, for example in DATEV: the advance is booked there, and booking it twice would report the VAT twice.
+## Switch it on
+
+1. In **Advance Invoice Settings**, tick _Book VAT on Advance Payments_.
+2. Choose the _Booking Method_.
+3. For "Customer Account", the **Company** settings _Book Advance Payments in Separate Party Account_ and _Reconciliation Takes Effect On_ = "Oldest Of Invoice Or Advance" are recommended.
+4. For "Clearing Account", fill _Accounts for Advances_ with one row per tax account used on **Advance Invoices**. A payment whose tax account is missing there cannot be submitted.
+
+This applies to payments submitted from then on. VAT already booked is released even after you switch it off.
 
 ## What gets booked
 
-With the setting on, the app posts two kinds of **Journal Entry**:
-
-- when a payment linked to an **Advance Invoice** is submitted: a receipt entry for the VAT contained in the payment, by the _Booking Method_;
-- when a **Sales Invoice** (or a refund) consumes the payment: the receipt entry the other way round for the amount deducted, dated like that invoice but not before the payment.
-
-## Booking methods
+When the payment is submitted, a **Journal Entry** dated like the payment books its VAT. Each **Sales Invoice** or refund that deducts the payment gets a release reversing this entry for the amount deducted, dated like that document but not before the payment. The VAT is the **Advance Invoice**'s VAT in proportion to the amount.
 
 Example: an **Advance Invoice** of 3,000 plus 19 % VAT, paid in full with 3,570.
 
-| _Booking Method_ | Receipt entry | Between payment and final invoice |
+"Customer Account": the customer's account then shows the net advance of 3,000.
+
+| Account | Debit | Credit |
 |---|---|---|
-| "Customer Account" | customer account of the payment 570 to VAT 570 | The customer carries the net advance of 3,000. |
-| "Clearing Account" | clearing account 3,570 to VAT 570 and advance account 3,000 | The customer keeps the gross credit of 3,570; the advance account shows the net advance, the clearing account offsets the two. |
+| Customer account of the payment | 570 | |
+| VAT account of the **Advance Invoice** | | 570 |
 
-### Customer Account
+"Clearing Account": the customer's account keeps the 3,570.
 
-Recommended **Company** settings for this method:
+| Account | Debit | Credit |
+|---|---|---|
+| _Clearing Account_ | 3,570 | |
+| _Tax Account_ | | 570 |
+| _Advances Received Account_ | | 3,000 |
 
-- _Book Advance Payments in Separate Party Account_: the net advance then sits on a liability account.
-- _Reconciliation Takes Effect On_ = "Oldest Of Invoice Or Advance".
+A final invoice that deducts 1,190 releases a third of each line, e.g. 190 VAT.
 
-### Clearing Account
+## Final invoice, refund, cancellation
 
-"Clearing Account" is DATEV's variant 2a (in SKR04: clearing account 1495, advance accounts 3272 for 19 % and 3260 for 7 %).
-
-It needs a row in the table _Accounts for Advances_ for every tax account used on **Advance Invoices**:
-
-| Column | Meaning |
-|---|---|
-| _Company_ | The company of the row. |
-| _Tax Account_ | The tax account of the **Advance Invoice**. |
-| _Advances Received Account_ | Advances received at this tax rate, net. |
-| _Clearing Account_ | Debited with the gross amount received. |
-
-A payment whose tax account is missing there cannot be submitted.
-
-If an advance account has the account type "Receivable", as in ERPNext's SKR04, its line carries the customer. Accounts Receivable then lists the net advance as an open item of its own under the customer and, once it is released, a second, opposite one. The two cancel out but stay listed.
-
-Amounts are booked in company currency. For a customer with a receivable account in another currency, ERPNext refuses a line on a "Receivable" advance account, so the payment cannot be submitted.
-
-## Release
-
-In both methods the VAT is in the period of the payment. Each release books the VAT that the final invoice states for the payment, on paper and in the e-invoice. The receipt is calculated the same way for the whole payment. Exception: for a payment whose **Advance Invoice** got a cancellation invoice, the final invoice lists a plain payment without VAT, but the release still books the VAT received with it.
-
-If several invoices, or several rows of one invoice, consume one payment, the releases can differ from the receipt by a cent. That cent stays on the VAT account and, with "Customer Account", on the customer account; with "Clearing Account", on the advance account and possibly the clearing account.
-
-The booking follows the payment: if its **Advance Invoice** was cancelled, the VAT stays booked until the payment is deducted or cancelled. A refund releases it once the outgoing payment is reconciled against this payment in **Payment Reconciliation**; an outgoing payment left unreconciled releases nothing and needs a manual **Journal Entry**.
+- Cancelling the final invoice, or unreconciling the payment from it, cancels its release. A credit note does not; to book the VAT again, unreconcile the payment from the final invoice.
+- A refund releases the VAT once it is reconciled against the payment in **Payment Reconciliation**.
+- Cancelling the payment cancels its VAT entries.
+- If the **Advance Invoice** gets a cancellation invoice, the VAT on its payment stays booked. The final invoice lists that payment without VAT but still releases the VAT.
 
 ## Changing the method or the accounts
 
-Changing the method affects payments submitted from then on. An advance that is already booked is released by the method it was booked with.
-
-A "Clearing Account" release takes its accounts from the current _Accounts for Advances_ table. Changing the table while advances are open moves their release to the new accounts. A removed row blocks submitting a **Sales Invoice** that consumes the payment until it is restored. It also blocks cancelling or unreconciling such an invoice while another voucher still consumes the same payment; the only consumer can be cancelled or unreconciled, and its release is cancelled.
+A new _Booking Method_ applies to payments submitted from then on; booked VAT is released the way it was booked. A "Clearing Account" release uses _Accounts for Advances_ as it is at that time. If you change an account there, open advances are released on the new account, and the old one keeps their balance. If a row is removed while payments booked with it are not fully deducted, invoices deducting them cannot be submitted.
 
 ## Good to know
 
-- Only payments submitted while the setting is on are booked. Switching it on later does not touch earlier payments.
-- A payment against an order without an **Advance Invoice** is not booked.
-- If the release would be dated into a frozen or closed period, ERPNext refuses it together with the allocation that triggered it.
-- After a credit note against the final invoice the VAT stays released until the payment is unreconciled from that invoice.
+- A payment without a link to an **Advance Invoice**, or for one without VAT, books nothing.
+- In another currency, the VAT is converted at the payment's exchange rate, with both methods.
+- Only with "Clearing Account": if an _Advances Received Account_ is of type "Receivable", as in ERPNext's SKR04, the payment of a customer whose receivable account is in another currency cannot be submitted.
+- If one payment is deducted in several parts, a cent can remain on the accounts.
