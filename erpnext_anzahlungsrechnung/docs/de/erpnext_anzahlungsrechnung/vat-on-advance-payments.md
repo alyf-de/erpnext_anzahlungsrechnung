@@ -1,6 +1,6 @@
 ---
 title: Umsatzsteuer auf Anzahlungen
-translated_from_rev: 740d5a4
+translated_from_rev: 2dd17f9
 ---
 
 Die Umsatzsteuer auf eine Anzahlung entsteht mit dem Zahlungseingang, nicht erst mit der Schlussrechnung. Standardmäßig bucht ERPNext eine Anzahlung brutto auf den Kunden, ohne Umsatzsteuer.
@@ -36,13 +36,13 @@ Empfohlene Einstellungen im **Unternehmen** für diese Methode:
 
 "Verrechnungskonto" ist DATEVs Variante 2a (im SKR04: Verrechnungskonto 1495, Anzahlungskonten 3272 für 19 % und 3260 für 7 %).
 
-Die Methode braucht in der Kontentabelle (Feld _Rechnungswesen_) eine Zeile für jedes Steuerkonto, das in **Anzahlungsrechnungen** vorkommt:
+Die Methode braucht in der Tabelle _Konten für Anzahlungen_ eine Zeile für jedes Steuerkonto, das in **Anzahlungsrechnungen** vorkommt:
 
 | Spalte | Bedeutung |
 |---|---|
 | _Unternehmen_ | Das Unternehmen der Zeile. |
 | _Steuerkonto_ | Das Steuerkonto der **Anzahlungsrechnung**. |
-| _Vorschusskonto_ | Erhaltene Anzahlungen zu diesem Steuersatz, netto. |
+| _Konto erhaltene Anzahlungen_ | Erhaltene Anzahlungen zu diesem Steuersatz, netto. |
 | _Verrechnungskonto_ | Wird mit dem erhaltenen Bruttobetrag belastet. |
 
 Eine Zahlung, deren Steuerkonto dort fehlt, lässt sich nicht buchen.

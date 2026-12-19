@@ -1,6 +1,6 @@
 ---
 title: Zahlung erfassen
-translated_from_rev: 740d5a4
+translated_from_rev: 2dd17f9
 ---
 
 Die Zahlung auf eine **Anzahlungsrechnung** ist eine normale **Zahlung** auf den **Auftrag**, die mit der **Anzahlungsrechnung** verknüpft ist. ERPNext zählt sie als Anzahlung auf den **Auftrag**, und die Schlussrechnung zieht sie ab.
@@ -37,6 +37,6 @@ Ist die App [banking](https://github.com/alyf-de/banking) installiert, werden of
 
 ## Zahlungsschaltflächen von ERPNext im Auftrag
 
-Standardmäßig blendet das Formular des **Auftrags** ERPNexts _Erstellen → Bezahlung_ und _Erstellen → Zahlungsaufforderung_ aus. Diese kennen die **Anzahlungsrechnung** nicht. Erstellen Sie Zahlungen zu einem **Auftrag** aus seiner **Anzahlungsrechnung**.
+Standardmäßig blendet das Formular des **Auftrags** ERPNexts _Erstellen → Bezahlung_ und _Erstellen → Zahlungsaufforderung_ aus. Diese schlagen den offenen Betrag des **Auftrags** vor, nicht den der **Anzahlungsrechnung**. Erstellen Sie Zahlungen zu einem **Auftrag** aus seiner **Anzahlungsrechnung**.
 
 Um die Schaltflächen wieder anzuzeigen, schalten Sie _Zahlungsschaltflächen von ERPNext im Auftrag zeigen_ in den **Einstellungen Anzahlungsrechnung** ein.
