@@ -22,7 +22,7 @@
    "reqd": 1
   },
   {
-   "description": "The tax account of the Advance Invoice.",
+   "description": "VAT account from the taxes of the <b>Advance Invoice</b>.",
    "fieldname": "tax_account",
    "fieldtype": "Link",
    "in_list_view": 1,
@@ -31,16 +31,16 @@
    "reqd": 1
   },
   {
-   "description": "Advances received at this tax rate, net.",
+   "description": "Credited with the net advance, in SKR04 e.g. 3272 (19 %) or 3260 (7 %).",
    "fieldname": "advance_account",
    "fieldtype": "Link",
    "in_list_view": 1,
-   "label": "Advance Account",
+   "label": "Advances Received Account",
    "options": "Account",
    "reqd": 1
   },
   {
-   "description": "Debited with the gross amount received.",
+   "description": "Debited with the gross amount received, in SKR04 e.g. 1495.",
    "fieldname": "clearing_account",
    "fieldtype": "Link",
    "in_list_view": 1,
@@ -54,7 +54,7 @@
  "istable": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-16 16:39:24.490622",
+ "modified": "2026-12-19 16:27:55.131533",
  "modified_by": "Administrator",
  "module": "ERPNext Anzahlungsrechnung",
  "name": "Advance Invoice Account",

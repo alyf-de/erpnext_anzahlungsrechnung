@@ -23,10 +23,10 @@
  ],
  "fields": [
   {
-   "description": "Used for the lines of an <b>Advance Invoice</b> created as a percentage of a <b>Sales Order</b>.",
+   "description": "For an <b>Advance Invoice</b> created with \"Percentage of Sales Order\": the proposed percentage and the text and unit of its lines.",
    "fieldname": "percentage_line_section",
    "fieldtype": "Section Break",
-   "label": "Percentage Line"
+   "label": "Percentage of Sales Order"
   },
   {
    "fieldname": "uom",
@@ -41,11 +41,12 @@
   },
   {
    "default": "8",
-   "description": "Due date = posting date plus these days, unless the Sales Order's payment schedule or payment terms template sets it.",
+   "description": "The <b>Advance Invoice</b> is due this many days after its date, unless the payment schedule or payment terms of the <b>Sales Order</b> set the due date.",
    "fieldname": "credit_days",
    "fieldtype": "Int",
    "label": "Credit Days",
-   "non_negative": 1
+   "non_negative": 1,
+   "show_description_on_click": 1
   },
   {
    "fieldname": "accounting_section",
@@ -54,28 +55,32 @@
   },
   {
    "default": "0",
-   "description": "Books the VAT of an <b>Advance Invoice</b> when its payment is received and releases it when a <b>Sales Invoice</b> consumes the payment. Recommended together with the <b>Company</b> settings \"Book Advance Payments in Separate Party Account\" (so the net advance sits on a liability account) and \"Reconciliation Takes Effect On\" = \"Oldest Of Invoice Or Advance\".",
+   "description": "Books the VAT contained in a payment for an <b>Advance Invoice</b> as of the payment date and releases it when the final invoice deducts the payment. Applies to payments submitted from now on. Leave it unticked if advance payments are also booked outside ERPNext, e.g. in DATEV.",
    "fieldname": "book_advance_vat",
    "fieldtype": "Check",
-   "label": "Book VAT on Advance Payments"
+   "label": "Book VAT on Advance Payments",
+   "show_description_on_click": 1
   },
   {
-   "description": "Prefills the dialog for the first <b>Advance Invoice</b> of a <b>Sales Order</b>. Not used when the payment terms of the order split the amount: then each row of the payment schedule sets the percentage.",
+   "description": "Proposed in the dialog for the first <b>Advance Invoice</b> of a <b>Sales Order</b>. If the payment schedule of the order has several rows, the share still open up to its next row is proposed instead.",
    "fieldname": "default_percentage",
    "fieldtype": "Percent",
-   "label": "Default Percentage"
+   "label": "Default Percentage",
+   "show_description_on_click": 1
   },
   {
-   "description": "Leave empty for \"Advance Payment\" in the language of the <b>Sales Order</b>. Placeholders: <code>{percentage}</code>, <code>{sales_order}</code>, <code>{order_date}</code>, <code>{po_no}</code>. For other languages, add a <b>Translation</b> of this text.",
+   "description": "If empty, the line is called \"Advance Payment\", in the language of the <b>Sales Order</b>. Placeholders: <code>{percentage}</code>, <code>{sales_order}</code>, <code>{order_date}</code>, <code>{po_no}</code> (customer's purchase order number). For orders in other languages, add a <b>Translation</b> of this text with the same placeholders.",
    "fieldname": "item_name",
    "fieldtype": "Data",
-   "label": "Item Name"
+   "label": "Item Name",
+   "show_description_on_click": 1
   },
   {
-   "description": "Leave empty for a default text in the language of the <b>Sales Order</b>. Placeholders: <code>{percentage}</code>, <code>{sales_order}</code>, <code>{order_date}</code>, <code>{po_no}</code>. For other languages, add a <b>Translation</b> of this text.",
+   "description": "If empty, a text like \"30 % advance payment for Sales Order \u2026\", in the language of the <b>Sales Order</b>. Placeholders: <code>{percentage}</code>, <code>{sales_order}</code>, <code>{order_date}</code>, <code>{po_no}</code> (customer's purchase order number). For orders in other languages, add a <b>Translation</b> of this text with the same placeholders.",
    "fieldname": "item_description",
    "fieldtype": "Small Text",
-   "label": "Description"
+   "label": "Description",
+   "show_description_on_click": 1
   },
   {
    "fieldname": "sales_order_section",
@@ -84,34 +89,37 @@
   },
   {
    "default": "0",
-   "description": "In the column <i>% Amount Billed</i> of the <b>Sales Order</b> list, a lighter segment of the bar shows how far the amount invoiced in advance reaches beyond what final invoices have billed. Takes effect when the page is reloaded.",
+   "description": "In the <b>Sales Order</b> list, the bar in the column <i>% Amount Billed</i> also shows in light green how much of the order has been invoiced in advance beyond what final invoices have billed. Takes effect when the page is reloaded.",
    "fieldname": "show_advance_in_sales_order_list",
    "fieldtype": "Check",
-   "label": "Show Advance Invoiced in Sales Order List"
+   "label": "Show Advance Invoiced in Sales Order List",
+   "show_description_on_click": 1
   },
   {
    "default": "Customer Account",
    "depends_on": "book_advance_vat",
-   "description": "How a payment is booked from now on; an advance that is already booked is released the way it was booked.<br><b>Customer Account</b>: the VAT is moved from the customer's account to the tax account.<br><b>Clearing Account</b> (DATEV variant 2a): the customer's account stays as it is; the clearing account is debited with the amount received, the tax account and an advance account per tax account are credited.",
+   "description": "\"Customer Account\": the customer's account shows the net advance. Recommended with the <b>Company</b> settings <i>Book Advance Payments in Separate Party Account</i> and <i>Reconciliation Takes Effect On</i> = \"Oldest Of Invoice Or Advance\".<br>\"Clearing Account\" (DATEV variant 2a): the customer's account keeps the gross amount; VAT and net advance are booked against a clearing account, the net advance to an advances received account per tax account.<br>A change applies to payments submitted from now on.",
    "fieldname": "booking_method",
    "fieldtype": "Select",
    "label": "Booking Method",
-   "options": "Customer Account\nClearing Account"
+   "options": "Customer Account\nClearing Account",
+   "show_description_on_click": 1
   },
   {
    "depends_on": "eval:doc.book_advance_vat && doc.booking_method == \"Clearing Account\"",
    "description": "One row per tax account used on <b>Advance Invoices</b>. A payment whose tax account is missing here cannot be submitted.",
    "fieldname": "accounts",
    "fieldtype": "Table",
-   "label": "Accounts",
+   "label": "Accounts for Advances",
    "options": "Advance Invoice Account"
   },
   {
    "default": "0",
-   "description": "Off: payments for an order are created from its Advance Invoice. ERPNext's own buttons <i>Create \u2192 Payment</i> and <i>Create \u2192 Payment Request</i> on the <b>Sales Order</b> do not know the Advance Invoice.",
+   "description": "Shows ERPNext's own buttons <i>Create \u2192 Payment</i> and <i>Create \u2192 Payment Request</i> on the <b>Sales Order</b>. They propose the order's outstanding amount, not the Advance Invoice's, and can deduct an early-payment discount of the order, which an Advance Invoice does not grant. When off, create payments from the <b>Advance Invoice</b>.",
    "fieldname": "show_sales_order_payment_buttons",
    "fieldtype": "Check",
-   "label": "Show ERPNext's Payment Buttons on the Sales Order"
+   "label": "Show ERPNext's Payment Buttons on the Sales Order",
+   "show_description_on_click": 1
   }
  ],
  "grid_page_length": 50,
@@ -119,7 +127,7 @@
  "issingle": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-18 01:06:10.788358",
+ "modified": "2026-12-19 16:56:39.194811",
  "modified_by": "Administrator",
  "module": "ERPNext Anzahlungsrechnung",
  "name": "Advance Invoice Settings",

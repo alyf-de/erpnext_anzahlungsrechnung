@@ -39,7 +39,9 @@ class AdvanceInvoiceSettings(Document):
 		for fieldname in ("item_name", "item_description"):
 			if not has_only_placeholders(self.get(fieldname) or ""):
 				frappe.throw(
-					_("{0}: only the placeholders {1} are possible.").format(
+					_(
+						"{0} may contain only the placeholders {1}. Check their spelling and the curly braces."
+					).format(
 						_(self.meta.get_label(fieldname)),
 						", ".join(f"{{{placeholder}}}" for placeholder in PLACEHOLDERS),
 					)

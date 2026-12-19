@@ -269,7 +269,7 @@ def get_clearing_lines(pe, vat_rows: list, precision: int) -> list[dict]:
 		if not setup:
 			frappe.throw(
 				_(
-					"Set the advance account and the clearing account for tax account {0} in Advance Invoice Settings to book this payment."
+					'Tax account {0} is missing in the table "Accounts for Advances" in Advance Invoice Settings. Add a row for it there.'
 				).format(row.account_head)
 			)
 		vat = flt(row.tax_amount * exchange_rate, precision)

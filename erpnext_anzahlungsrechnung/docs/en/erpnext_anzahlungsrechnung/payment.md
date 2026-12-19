@@ -40,6 +40,6 @@ With the [banking](https://github.com/alyf-de/banking) app installed, open **Adv
 
 ## ERPNext's payment buttons on the Sales Order
 
-By default the **Sales Order** form hides ERPNext's _Create → Payment_ and _Create → Payment Request_. They do not know the **Advance Invoice**. Create payments for an order from its **Advance Invoice**.
+By default the **Sales Order** form hides ERPNext's _Create → Payment_ and _Create → Payment Request_. They propose the order's outstanding amount, not that of the **Advance Invoice**. Create payments for an order from its **Advance Invoice**.
 
 To show the buttons again, switch on _Show ERPNext's Payment Buttons on the Sales Order_ in **Advance Invoice Settings**.

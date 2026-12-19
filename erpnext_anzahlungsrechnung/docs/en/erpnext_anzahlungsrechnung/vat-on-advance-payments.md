@@ -39,13 +39,13 @@ Recommended **Company** settings for this method:
 
 "Clearing Account" is DATEV's variant 2a (in SKR04: clearing account 1495, advance accounts 3272 for 19 % and 3260 for 7 %).
 
-It needs a row in the table _Accounts_ for every tax account used on **Advance Invoices**:
+It needs a row in the table _Accounts for Advances_ for every tax account used on **Advance Invoices**:
 
 | Column | Meaning |
 |---|---|
 | _Company_ | The company of the row. |
 | _Tax Account_ | The tax account of the **Advance Invoice**. |
-| _Advance Account_ | Advances received at this tax rate, net. |
+| _Advances Received Account_ | Advances received at this tax rate, net. |
 | _Clearing Account_ | Debited with the gross amount received. |
 
 A payment whose tax account is missing there cannot be submitted.
@@ -66,7 +66,7 @@ The booking follows the payment: if its **Advance Invoice** was cancelled, the V
 
 Changing the method affects payments submitted from then on. An advance that is already booked is released by the method it was booked with.
 
-A "Clearing Account" release takes its accounts from the current _Accounts_ table. Changing the table while advances are open moves their release to the new accounts. A removed row blocks submitting a **Sales Invoice** that consumes the payment until it is restored. It also blocks cancelling or unreconciling such an invoice while another voucher still consumes the same payment; the only consumer can be cancelled or unreconciled, and its release is cancelled.
+A "Clearing Account" release takes its accounts from the current _Accounts for Advances_ table. Changing the table while advances are open moves their release to the new accounts. A removed row blocks submitting a **Sales Invoice** that consumes the payment until it is restored. It also blocks cancelling or unreconciling such an invoice while another voucher still consumes the same payment; the only consumer can be cancelled or unreconciled, and its release is cancelled.
 
 ## Good to know
 
