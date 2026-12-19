@@ -7,7 +7,7 @@ and status of that invoice follow the payment on submit and cancel.
 
 import frappe
 from frappe import _
-from frappe.utils import flt, fmt_money
+from frappe.utils import flt, fmt_money, get_link_to_form
 
 from erpnext_anzahlungsrechnung.erpnext_anzahlungsrechnung.doctype.advance_invoice.advance_invoice import (
 	OPEN_STATUSES,
@@ -21,20 +21,14 @@ def validate(doc, method=None):
 	sales_orders = list(
 		{ref.reference_name for ref in doc.references if ref.reference_doctype == "Sales Order"}
 	)
-	# Only on a new payment: a user who cleared the link on a saved one means it.
-	# Only for a single order and its invoices: the whole payment counts towards the invoice.
-	if (
-		not doc.advance_invoice
-		and doc.is_new()
-		and len(sales_orders) == 1
-		and not get_foreign_references(doc.references, sales_orders[0])
-	):
-		doc.advance_invoice = get_oldest_open_advance_invoice(sales_orders, doc.party)
 	if doc.advance_invoice:
 		validate_advance_invoice(doc, sales_orders)
 		# On the draft only, not again on submit.
 		if doc.docstatus == 0:
 			warn_about_overpayment(doc)
+	# Only on a new payment: a user who saves again without choosing means it.
+	elif doc.is_new() and sales_orders:
+		point_to_open_advance_invoices(doc, sales_orders)
 
 
 def on_submit(doc, method=None):
@@ -50,13 +44,9 @@ def update_advance_invoice(doc):
 		frappe.get_doc("Advance Invoice", doc.advance_invoice).update_outstanding_amount()
 
 
-def get_oldest_open_advance_invoice(sales_orders: list[str], customer: str) -> str | None:
-	"""Fallback for a payment against an order without a link: the oldest open
-	Advance Invoice of that order."""
-	if not sales_orders:
-		return None
-
-	oldest = frappe.get_all(
+def get_open_advance_invoices(sales_orders: list[str], customer: str) -> list:
+	"""Open Advance Invoices of these orders, oldest first: ``name`` and ``title``."""
+	return frappe.get_all(
 		"Advance Invoice",
 		filters={
 			"sales_order": ("in", sales_orders),
@@ -65,11 +55,28 @@ def get_oldest_open_advance_invoice(sales_orders: list[str], customer: str) -> s
 			"is_return": 0,
 			"status": ("in", OPEN_STATUSES),
 		},
+		fields=["name", "title"],
 		order_by="posting_date asc, creation asc",
-		limit=1,
-		pluck="name",
 	)
-	return oldest[0] if oldest else None
+
+
+def point_to_open_advance_invoices(doc, sales_orders: list[str]):
+	"""The app does not guess which Advance Invoice a payment without a link is for."""
+	invoices = get_open_advance_invoices(sales_orders, doc.party)
+	if not invoices:
+		return
+
+	frappe.msgprint(
+		_(
+			"""This payment references a Sales Order with open Advance Invoices: {0}. If the payment is for one of them, select it in the field "Advance Invoice" before submitting."""
+		).format(
+			", ".join(
+				get_link_to_form("Advance Invoice", invoice.name, invoice.title) for invoice in invoices
+			)
+		),
+		title=_("Open Advance Invoices"),
+		indicator="orange",
+	)
 
 
 def validate_advance_invoice(doc, sales_orders: list[str]):

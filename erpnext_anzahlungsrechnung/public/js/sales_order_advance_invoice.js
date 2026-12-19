@@ -10,7 +10,7 @@ frappe.ui.form.on("Sales Order", {
 		const previous = frm.cscript.custom_refresh;
 		frm.cscript.custom_refresh = function (...args) {
 			previous?.apply(this, args);
-			if (!frm.doc.__onload?.show_sales_order_payment_buttons) {
+			if (frm.doc.__onload?.hide_sales_order_payment_buttons) {
 				frm.remove_custom_button(__("Payment"), __("Create"));
 				frm.remove_custom_button(__("Payment Request"), __("Create"));
 			}

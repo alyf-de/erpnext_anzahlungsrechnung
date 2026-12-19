@@ -19,7 +19,7 @@
   "accounts",
   "sales_order_section",
   "show_advance_in_sales_order_list",
-  "show_sales_order_payment_buttons"
+  "hide_sales_order_payment_buttons"
  ],
  "fields": [
   {
@@ -114,11 +114,11 @@
    "options": "Advance Invoice Account"
   },
   {
-   "default": "0",
-   "description": "Shows ERPNext's own buttons <i>Create \u2192 Payment</i> and <i>Create \u2192 Payment Request</i> on the <b>Sales Order</b>. They propose the order's outstanding amount, not the Advance Invoice's, and can deduct an early-payment discount of the order, which an Advance Invoice does not grant. When off, create payments from the <b>Advance Invoice</b>.",
-   "fieldname": "show_sales_order_payment_buttons",
+   "default": "1",
+   "description": "Hides ERPNext's own buttons <i>Create \u2192 Payment</i> and <i>Create \u2192 Payment Request</i> on the <b>Sales Order</b>, so that payments are created from the <b>Advance Invoice</b>. A payment made with those buttons is linked to an Advance Invoice only if you select one, proposes the order's outstanding amount and can deduct an early-payment discount of the order.",
+   "fieldname": "hide_sales_order_payment_buttons",
    "fieldtype": "Check",
-   "label": "Show ERPNext's Payment Buttons on the Sales Order",
+   "label": "Hide ERPNext's Payment Buttons on the Sales Order",
    "show_description_on_click": 1
   }
  ],
@@ -127,7 +127,7 @@
  "issingle": 1,
  "link_display_mode": "Search",
  "links": [],
- "modified": "2026-12-19 16:56:39.194811",
+ "modified": "2026-12-19 19:17:52.617754",
  "modified_by": "Administrator",
  "module": "ERPNext Anzahlungsrechnung",
  "name": "Advance Invoice Settings",

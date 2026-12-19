@@ -22,10 +22,6 @@ Use one **Payment Entry** per **Advance Invoice**. A transfer that pays two invo
 
 When the payment is saved, it may reference, besides the order, only **Sales Invoices** that bill the same order; anything else is refused. A later allocation in **Payment Reconciliation** is not checked, so reconcile a surplus only against invoices of the same order, and pay other documents with a separate **Payment Entry**.
 
-## Automatic link
-
-A new payment against a **Sales Order**, without a link to an **Advance Invoice**, is linked to the oldest open **Advance Invoice** of that order. This happens only if the payment references a single order and nothing besides that order and its **Sales Invoices**.
-
 ## Overpayment
 
 A payment above the outstanding amount gets a warning. The final invoice states the whole payment as received on the **Advance Invoice**, with VAT at its rates. A surplus that belongs elsewhere is better entered as a separate **Payment Entry**.
@@ -40,6 +36,6 @@ With the [banking](https://github.com/alyf-de/banking) app installed, open **Adv
 
 ## ERPNext's payment buttons on the Sales Order
 
-By default the **Sales Order** form hides ERPNext's _Create → Payment_ and _Create → Payment Request_. They propose the order's outstanding amount, not that of the **Advance Invoice**. Create payments for an order from its **Advance Invoice**.
+By default the **Sales Order** form hides ERPNext's _Create → Payment_ and _Create → Payment Request_. They propose the order's outstanding amount, not that of the **Advance Invoice**. Create payments for an order from its **Advance Invoice**. A payment against the **Sales Order** without a link is a plain advance: the **Advance Invoice** stays unpaid, no VAT is booked for the payment, and the final invoice deducts it without stating any VAT. The link cannot be added after submitting; cancel and amend the payment instead.
 
-To show the buttons again, switch on _Show ERPNext's Payment Buttons on the Sales Order_ in **Advance Invoice Settings**.
+To show the buttons, untick _Hide ERPNext's Payment Buttons on the Sales Order_ in **Advance Invoice Settings**.

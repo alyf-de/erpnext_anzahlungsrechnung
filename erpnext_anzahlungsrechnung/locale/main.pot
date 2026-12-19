@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ERPNext Anzahlungsrechnung VERSION\n"
 "Report-Msgid-Bugs-To: support@alyf.de\n"
-"POT-Creation-Date: 2026-12-19 12:27+0053\n"
-"PO-Revision-Date: 2026-12-19 12:27+0053\n"
+"POT-Creation-Date: 2026-12-19 14:49+0053\n"
+"PO-Revision-Date: 2026-12-19 14:49+0053\n"
 "Last-Translator: support@alyf.de\n"
 "Language-Team: support@alyf.de\n"
 "MIME-Version: 1.0\n"
@@ -32,7 +32,7 @@ msgstr ""
 msgid "A Cancellation Invoice must cancel {0} in full: {1}."
 msgstr ""
 
-#: erpnext_anzahlungsrechnung/advance_invoice/payment_entry.py:107
+#: erpnext_anzahlungsrechnung/advance_invoice/payment_entry.py:114
 #, python-brace-format
 msgid "A payment for Advance Invoice {0} can only reference Sales Order {1} and its Sales Invoices, not {2}. Pay the other documents with a separate Payment Entry."
 msgstr ""
@@ -68,7 +68,7 @@ msgstr ""
 msgid "Advance Invoice Settings"
 msgstr ""
 
-#: erpnext_anzahlungsrechnung/advance_invoice/payment_entry.py:92
+#: erpnext_anzahlungsrechnung/advance_invoice/payment_entry.py:99
 #, python-brace-format
 msgid "Advance Invoice {0} belongs to customer {1}, not to {2}."
 msgstr ""
@@ -84,7 +84,7 @@ msgstr ""
 msgid "Advance Invoice {0} is in {1}, the bank account in {2}."
 msgstr ""
 
-#: erpnext_anzahlungsrechnung/advance_invoice/payment_entry.py:86
+#: erpnext_anzahlungsrechnung/advance_invoice/payment_entry.py:93
 #, python-brace-format
 msgid "Advance Invoice {0} must be submitted and must not be a Cancellation or have one."
 msgstr ""
@@ -345,6 +345,18 @@ msgstr ""
 msgid "Get Items from Sales Order"
 msgstr ""
 
+#. Label of the hide_sales_order_payment_buttons (Check) field in DocType
+#. 'Advance Invoice Settings'
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:121
+msgid "Hide ERPNext's Payment Buttons on the Sales Order"
+msgstr ""
+
+#. Description of the 'Hide ERPNext's Payment Buttons on the Sales Order'
+#. (Check) field in DocType 'Advance Invoice Settings'
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:118
+msgid "Hides ERPNext's own buttons <i>Create → Payment</i> and <i>Create → Payment Request</i> on the <b>Sales Order</b>, so that payments are created from the <b>Advance Invoice</b>. A payment made with those buttons is linked to an Advance Invoice only if you select one, proposes the order's outstanding amount and can deduct an early-payment discount of the order."
+msgstr ""
+
 #. Description of the 'Description' (Small Text) field in DocType 'Advance
 #. Invoice Settings'
 #: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:79
@@ -384,6 +396,10 @@ msgstr ""
 msgid "Only a submitted Advance Invoice that is not a Cancellation can be closed."
 msgstr ""
 
+#: erpnext_anzahlungsrechnung/advance_invoice/payment_entry.py:77
+msgid "Open Advance Invoices"
+msgstr ""
+
 #: erpnext_anzahlungsrechnung/public/js/advance_invoice_dialog.js:32
 #, python-brace-format
 msgid "Order total {0}, already invoiced in advance {1}, already received {2}"
@@ -394,7 +410,7 @@ msgstr ""
 msgid "Our Tax ID"
 msgstr ""
 
-#: erpnext_anzahlungsrechnung/advance_invoice/payment_entry.py:148
+#: erpnext_anzahlungsrechnung/advance_invoice/payment_entry.py:155
 msgid "Overpayment"
 msgstr ""
 
@@ -517,18 +533,6 @@ msgstr ""
 msgid "Show Advance Invoiced in Sales Order List"
 msgstr ""
 
-#. Label of the show_sales_order_payment_buttons (Check) field in DocType
-#. 'Advance Invoice Settings'
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:121
-msgid "Show ERPNext's Payment Buttons on the Sales Order"
-msgstr ""
-
-#. Description of the 'Show ERPNext's Payment Buttons on the Sales Order'
-#. (Check) field in DocType 'Advance Invoice Settings'
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:118
-msgid "Shows ERPNext's own buttons <i>Create → Payment</i> and <i>Create → Payment Request</i> on the <b>Sales Order</b>. They propose the order's outstanding amount, not the Advance Invoice's, and can deduct an early-payment discount of the order, which an Advance Invoice does not grant. When off, create payments from the <b>Advance Invoice</b>."
-msgstr ""
-
 #: erpnext_anzahlungsrechnung/advance_invoice/accounting.py:272
 #, python-brace-format
 msgid "Tax account {0} is missing in the table \"Accounts for Advances\" in Advance Invoice Settings. Add a row for it there."
@@ -554,7 +558,7 @@ msgstr ""
 msgid "The following Advance Invoices are not fully paid. This invoice deducts only payments received:"
 msgstr ""
 
-#: erpnext_anzahlungsrechnung/advance_invoice/payment_entry.py:98
+#: erpnext_anzahlungsrechnung/advance_invoice/payment_entry.py:105
 #, python-brace-format
 msgid "The payment must reference Sales Order {0} of Advance Invoice {1}."
 msgstr ""
@@ -568,9 +572,14 @@ msgstr ""
 msgid "The receivable account of customer {0} is in {1}, the Advance Invoice in {2}. Advance Invoices need both in the same currency."
 msgstr ""
 
-#: erpnext_anzahlungsrechnung/advance_invoice/payment_entry.py:146
+#: erpnext_anzahlungsrechnung/advance_invoice/payment_entry.py:153
 #, python-brace-format
 msgid "This payment is {0} more than what is outstanding on Advance Invoice {1}. The final invoice will state the whole payment as received on {1}, with VAT at its rates. If the surplus does not belong to it, record it as a separate Payment Entry."
+msgstr ""
+
+#: erpnext_anzahlungsrechnung/advance_invoice/payment_entry.py:71
+#, python-brace-format
+msgid "This payment references a Sales Order with open Advance Invoices: {0}. If the payment is for one of them, select it in the field \"Advance Invoice\" before submitting."
 msgstr ""
 
 #: erpnext_anzahlungsrechnung/advance_invoice/sales_invoice.py:198

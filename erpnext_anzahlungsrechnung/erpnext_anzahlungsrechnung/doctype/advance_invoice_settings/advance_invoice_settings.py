@@ -28,10 +28,10 @@ class AdvanceInvoiceSettings(Document):
 		booking_method: DF.Literal["Customer Account", "Clearing Account"]
 		credit_days: DF.Int
 		default_percentage: DF.Percent
+		hide_sales_order_payment_buttons: DF.Check
 		item_description: DF.SmallText | None
 		item_name: DF.Data | None
 		show_advance_in_sales_order_list: DF.Check
-		show_sales_order_payment_buttons: DF.Check
 		uom: DF.Link | None
 	# end: auto-generated types
 

@@ -22,6 +22,6 @@ def extend_bootinfo(bootinfo):
 def onload(doc, method=None):
 	"""For the form script: sales users may not read the settings."""
 	doc.set_onload(
-		"show_sales_order_payment_buttons",
-		frappe.get_cached_doc("Advance Invoice Settings").show_sales_order_payment_buttons,
+		"hide_sales_order_payment_buttons",
+		frappe.get_cached_doc("Advance Invoice Settings").hide_sales_order_payment_buttons,
 	)

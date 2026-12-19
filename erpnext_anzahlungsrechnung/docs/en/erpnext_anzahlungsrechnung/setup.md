@@ -19,7 +19,7 @@ After installing the app, open **Advance Invoice Settings**. System Manager and 
 | _Booking Method_ | How the VAT of a payment is booked: "Customer Account" (default) or "Clearing Account". |
 | _Accounts for Advances_ | For the method "Clearing Account": advances received account and clearing account per tax account. |
 | _Show Advance Invoiced in Sales Order List_ | In the **Sales Order** list, ERPNext's bar in the column _% Amount Billed_ (green: billed by final invoices) gets a lighter extension: it shows how far the amount invoiced in advance reaches beyond what final invoices have billed. Shown only where that column is shown; takes effect when the page is reloaded. Off by default. |
-| _Show ERPNext's Payment Buttons on the Sales Order_ | Off by default: the **Sales Order** form then hides ERPNext's _Create → Payment_ and _Create → Payment Request_, which propose the order's outstanding amount, not that of the **Advance Invoice**. Payments for an order are created from its **Advance Invoice**. |
+| _Hide ERPNext's Payment Buttons on the Sales Order_ | On by default: the **Sales Order** form hides ERPNext's _Create → Payment_ and _Create → Payment Request_, which propose the order's outstanding amount, not that of the **Advance Invoice**. Payments for an order are created from its **Advance Invoice**. |
 
 ## Sales Invoice defaults
 

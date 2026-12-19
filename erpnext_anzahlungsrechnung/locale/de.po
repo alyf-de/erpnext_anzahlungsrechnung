@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: ERPNext Anzahlungsrechnung VERSION\n"
 "Report-Msgid-Bugs-To: support@alyf.de\n"
-"POT-Creation-Date: 2026-12-19 12:27+0053\n"
+"POT-Creation-Date: 2026-12-19 14:49+0053\n"
 "PO-Revision-Date: 2026-04-30 08:50+0053\n"
 "Last-Translator: support@alyf.de\n"
 "Language: de\n"
@@ -34,7 +34,7 @@ msgstr "Zu {0} gibt es bereits eine Stornorechnung: {1}"
 msgid "A Cancellation Invoice must cancel {0} in full: {1}."
 msgstr "Eine Stornorechnung muss {0} vollständig stornieren: {1}."
 
-#: erpnext_anzahlungsrechnung/advance_invoice/payment_entry.py:107
+#: erpnext_anzahlungsrechnung/advance_invoice/payment_entry.py:114
 #, python-brace-format
 msgid "A payment for Advance Invoice {0} can only reference Sales Order {1} and its Sales Invoices, not {2}. Pay the other documents with a separate Payment Entry."
 msgstr "Eine Zahlung für Anzahlungsrechnung {0} kann sich nur auf Auftrag {1} und dessen Ausgangsrechnungen beziehen, nicht auf {2}. Bezahlen Sie die anderen Belege mit einer eigenen Zahlung."
@@ -70,7 +70,7 @@ msgstr "Anzahlungsrechnungsposition"
 msgid "Advance Invoice Settings"
 msgstr "Einstellungen Anzahlungsrechnung"
 
-#: erpnext_anzahlungsrechnung/advance_invoice/payment_entry.py:92
+#: erpnext_anzahlungsrechnung/advance_invoice/payment_entry.py:99
 #, python-brace-format
 msgid "Advance Invoice {0} belongs to customer {1}, not to {2}."
 msgstr "Anzahlungsrechnung {0} gehört zu Kunde {1}, nicht zu {2}."
@@ -86,7 +86,7 @@ msgstr "Anzahlungsrechnung {0} hat keinen offenen Betrag."
 msgid "Advance Invoice {0} is in {1}, the bank account in {2}."
 msgstr "Anzahlungsrechnung {0} ist in {1}, das Bankkonto in {2}."
 
-#: erpnext_anzahlungsrechnung/advance_invoice/payment_entry.py:86
+#: erpnext_anzahlungsrechnung/advance_invoice/payment_entry.py:93
 #, python-brace-format
 msgid "Advance Invoice {0} must be submitted and must not be a Cancellation or have one."
 msgstr "Anzahlungsrechnung {0} muss gebucht sein und darf weder eine Stornorechnung sein noch eine haben."
@@ -347,6 +347,18 @@ msgstr "Storniert die Anzahlungsrechnung {0} vom {1} vollständig"
 msgid "Get Items from Sales Order"
 msgstr "Positionen aus Auftrag holen"
 
+#. Label of the hide_sales_order_payment_buttons (Check) field in DocType
+#. 'Advance Invoice Settings'
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:121
+msgid "Hide ERPNext's Payment Buttons on the Sales Order"
+msgstr "Zahlungsschaltflächen von ERPNext im Auftrag ausblenden"
+
+#. Description of the 'Hide ERPNext's Payment Buttons on the Sales Order'
+#. (Check) field in DocType 'Advance Invoice Settings'
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:118
+msgid "Hides ERPNext's own buttons <i>Create → Payment</i> and <i>Create → Payment Request</i> on the <b>Sales Order</b>, so that payments are created from the <b>Advance Invoice</b>. A payment made with those buttons is linked to an Advance Invoice only if you select one, proposes the order's outstanding amount and can deduct an early-payment discount of the order."
+msgstr "Blendet im <b>Auftrag</b> die ERPNext-Schaltflächen <i>Erstellen → Bezahlung</i> und <i>Erstellen → Zahlungsaufforderung</i> aus, damit Zahlungen aus der <b>Anzahlungsrechnung</b> erstellt werden. Eine mit diesen Schaltflächen erstellte Zahlung ist nur mit einer Anzahlungsrechnung verknüpft, wenn Sie eine auswählen, schlägt den offenen Betrag des Auftrags vor und kann ein Skonto des Auftrags abziehen."
+
 #. Description of the 'Description' (Small Text) field in DocType 'Advance
 #. Invoice Settings'
 #: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:79
@@ -386,6 +398,10 @@ msgstr "Eine Zeile je Steuerkonto, das auf <b>Anzahlungsrechnungen</b> verwendet
 msgid "Only a submitted Advance Invoice that is not a Cancellation can be closed."
 msgstr "Nur eine gebuchte Anzahlungsrechnung, die kein Storno ist, kann geschlossen werden."
 
+#: erpnext_anzahlungsrechnung/advance_invoice/payment_entry.py:77
+msgid "Open Advance Invoices"
+msgstr "Offene Anzahlungsrechnungen"
+
 #: erpnext_anzahlungsrechnung/public/js/advance_invoice_dialog.js:32
 #, python-brace-format
 msgid "Order total {0}, already invoiced in advance {1}, already received {2}"
@@ -396,7 +412,7 @@ msgstr "Auftragssumme {0}, bereits als Anzahlung berechnet {1}, bereits erhalten
 msgid "Our Tax ID"
 msgstr "Unsere USt-IdNr. / St.-Nr."
 
-#: erpnext_anzahlungsrechnung/advance_invoice/payment_entry.py:148
+#: erpnext_anzahlungsrechnung/advance_invoice/payment_entry.py:155
 msgid "Overpayment"
 msgstr "Überzahlung"
 
@@ -519,18 +535,6 @@ msgstr "Auftrag {0} hat den Status „{1}“. Eine Anzahlungsrechnung braucht ei
 msgid "Show Advance Invoiced in Sales Order List"
 msgstr "Anzahlung berechnet in der Auftragsliste zeigen"
 
-#. Label of the show_sales_order_payment_buttons (Check) field in DocType
-#. 'Advance Invoice Settings'
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:121
-msgid "Show ERPNext's Payment Buttons on the Sales Order"
-msgstr "Zahlungsschaltflächen von ERPNext im Auftrag zeigen"
-
-#. Description of the 'Show ERPNext's Payment Buttons on the Sales Order'
-#. (Check) field in DocType 'Advance Invoice Settings'
-#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:118
-msgid "Shows ERPNext's own buttons <i>Create → Payment</i> and <i>Create → Payment Request</i> on the <b>Sales Order</b>. They propose the order's outstanding amount, not the Advance Invoice's, and can deduct an early-payment discount of the order, which an Advance Invoice does not grant. When off, create payments from the <b>Advance Invoice</b>."
-msgstr "Zeigt im <b>Auftrag</b> die ERPNext-Schaltflächen <i>Erstellen → Bezahlung</i> und <i>Erstellen → Zahlungsaufforderung</i>. Sie schlagen den offenen Betrag des Auftrags vor, nicht den der Anzahlungsrechnung, und können ein Skonto des Auftrags abziehen, das eine Anzahlungsrechnung nicht gewährt. Ist die Option aus, erstellen Sie Zahlungen aus der <b>Anzahlungsrechnung</b>."
-
 #: erpnext_anzahlungsrechnung/advance_invoice/accounting.py:272
 #, python-brace-format
 msgid "Tax account {0} is missing in the table \"Accounts for Advances\" in Advance Invoice Settings. Add a row for it there."
@@ -556,7 +560,7 @@ msgstr "Der Auftrag hat einen Rabatt auf den Gesamtbetrag oder einen festen Raba
 msgid "The following Advance Invoices are not fully paid. This invoice deducts only payments received:"
 msgstr "Folgende Anzahlungsrechnungen sind nicht vollständig bezahlt. Diese Rechnung zieht nur erhaltene Zahlungen ab:"
 
-#: erpnext_anzahlungsrechnung/advance_invoice/payment_entry.py:98
+#: erpnext_anzahlungsrechnung/advance_invoice/payment_entry.py:105
 #, python-brace-format
 msgid "The payment must reference Sales Order {0} of Advance Invoice {1}."
 msgstr "Die Zahlung muss sich auf Auftrag {0} der Anzahlungsrechnung {1} beziehen."
@@ -570,10 +574,15 @@ msgstr "Die Zahlungsbedingung einer Anzahlungsrechnung darf kein Skonto gewähre
 msgid "The receivable account of customer {0} is in {1}, the Advance Invoice in {2}. Advance Invoices need both in the same currency."
 msgstr "Das Forderungskonto von Kunde {0} ist in {1}, die Anzahlungsrechnung in {2}. Anzahlungsrechnungen brauchen beides in derselben Währung."
 
-#: erpnext_anzahlungsrechnung/advance_invoice/payment_entry.py:146
+#: erpnext_anzahlungsrechnung/advance_invoice/payment_entry.py:153
 #, python-brace-format
 msgid "This payment is {0} more than what is outstanding on Advance Invoice {1}. The final invoice will state the whole payment as received on {1}, with VAT at its rates. If the surplus does not belong to it, record it as a separate Payment Entry."
 msgstr "Diese Zahlung liegt {0} über dem offenen Betrag der Anzahlungsrechnung {1}. Die Schlussrechnung weist die gesamte Zahlung als auf {1} erhalten aus, mit Umsatzsteuer zu deren Steuersätzen. Gehört der Mehrbetrag nicht dazu, erfassen Sie ihn als eigene Zahlung."
+
+#: erpnext_anzahlungsrechnung/advance_invoice/payment_entry.py:71
+#, python-brace-format
+msgid "This payment references a Sales Order with open Advance Invoices: {0}. If the payment is for one of them, select it in the field \"Advance Invoice\" before submitting."
+msgstr "Diese Zahlung bezieht sich auf einen Auftrag mit offenen Anzahlungsrechnungen: {0}. Gehört die Zahlung zu einer davon, wählen Sie sie vor dem Buchen im Feld „Anzahlungsrechnung“ aus."
 
 #: erpnext_anzahlungsrechnung/advance_invoice/sales_invoice.py:198
 msgid "Unpaid Advance Invoice"

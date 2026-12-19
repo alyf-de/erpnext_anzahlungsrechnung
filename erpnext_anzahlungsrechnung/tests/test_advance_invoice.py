@@ -18,7 +18,7 @@ from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, flt, fmt_money, formatdate, getdate, money_in_words, nowdate
 
 from erpnext_anzahlungsrechnung.advance_invoice.custom_fields import make_custom_fields
-from erpnext_anzahlungsrechnung.advance_invoice.payment_entry import get_oldest_open_advance_invoice
+from erpnext_anzahlungsrechnung.advance_invoice.payment_entry import get_open_advance_invoices
 from erpnext_anzahlungsrechnung.advance_invoice.sales_invoice import (
 	get_advance_payments,
 	get_unpaid_advance_invoices,
@@ -1199,21 +1199,39 @@ class TestAdvanceInvoicePayment(IntegrationTestCase):
 		self.assertEqual((pe.total_allocated_amount, pe.unallocated_amount), (357, 0))
 		self.assertEqual(getdate(pe.reference_date), getdate(nowdate()))
 
-	def test_unlinked_payment_against_order_goes_to_oldest_open_invoice(self):
+	def test_unlinked_payment_names_the_open_advance_invoices(self):
 		so = make_order(1000)
-		oldest = submitted_advance_invoice(so, 20)
-		submitted_advance_invoice(so, 20)
+		ai = submitted_advance_invoice(so, 20)
 
-		self.assertEqual(get_oldest_open_advance_invoice([so.name], CUSTOMER), oldest.name)
+		def notices(pe):
+			pe.reference_date = nowdate()
+			frappe.clear_messages()
+			pe.insert()
+			return [
+				m.get("message")
+				for m in frappe.get_message_log()
+				if m.get("title") == "Open Advance Invoices"
+			]
 
-		pe = make_payment_entry(oldest.name, 10)
-		pe.advance_invoice = None
-		pe.reference_date = nowdate()
-		pe.insert()
-		self.assertEqual(pe.advance_invoice, oldest.name)
+		# The app does not guess which Advance Invoice the payment is for.
+		unlinked = make_payment_entry(ai.name, 10)
+		unlinked.advance_invoice = None
+		[notice] = notices(unlinked)
+		self.assertIn(ai.title, notice)
+		unlinked.submit()
+		self.assertFalse(unlinked.advance_invoice)
+		self.assertEqual(frappe.db.get_value("Advance Invoice", ai.name, "status"), "Unpaid")
 
-		pay(oldest)  # now paid: the fallback moves on
-		self.assertNotEqual(get_oldest_open_advance_invoice([so.name], CUSTOMER), oldest.name)
+		self.assertFalse(notices(make_payment_entry(ai.name, 10)))
+		without_advance_invoice = get_payment_entry("Sales Order", make_order(1000).name, party_amount=100)
+		without_advance_invoice.reference_no = "_Test order without Advance Invoice"
+		self.assertFalse(notices(without_advance_invoice))
+
+		# A paid Advance Invoice is not offered any more.
+		pay(ai)
+		after_paid = make_payment_entry(ai.name, 10)
+		after_paid.advance_invoice = None
+		self.assertFalse(notices(after_paid))
 
 	def test_linked_invoice_must_belong_to_order_and_customer(self):
 		ai = submitted_advance_invoice(make_order(1000))
@@ -1251,10 +1269,10 @@ class TestAdvanceInvoicePayment(IntegrationTestCase):
 		):
 			payment(unrelated, ai.name).insert()
 
-		# Not linked by itself, so a plain payment.
+		# Without the link a plain payment.
 		self.assertFalse(payment(unrelated, None).insert().advance_invoice)
 
-		pe = payment(own, None).insert()
+		pe = payment(own, ai.name).insert()
 		self.assertEqual(pe.advance_invoice, ai.name)
 
 		# Two rows for the same order, as ERPNext makes them per payment term, are one order.
@@ -1503,12 +1521,14 @@ class TestAdvanceInvoiceClose(IntegrationTestCase):
 		set_closed(ai.name, 1)
 		ai.reload()
 		self.assertEqual(ai.status, "Closed")
-		self.assertIsNone(get_oldest_open_advance_invoice([so.name], CUSTOMER))
+		self.assertFalse(get_open_advance_invoices([so.name], CUSTOMER))
 
 		set_closed(ai.name, 0)
 		ai.reload()
 		self.assertEqual(ai.status, "Unpaid")
-		self.assertEqual(get_oldest_open_advance_invoice([so.name], CUSTOMER), ai.name)
+		self.assertEqual(
+			[invoice.name for invoice in get_open_advance_invoices([so.name], CUSTOMER)], [ai.name]
+		)
 
 	def test_closed_invoice_paid_in_full_is_paid(self):
 		ai = submitted_advance_invoice(make_order(1000), 20)
@@ -1575,21 +1595,32 @@ class TestSalesOrderListColumn(IntegrationTestCase):
 
 		self.assertEqual(frappe.get_meta("Sales Order").get_field("advance_invoiced").in_list_view, 0)
 
-	def test_form_learns_whether_to_show_the_payment_buttons_of_erpnext(self):
-		def show_buttons(value):
+	def test_form_learns_whether_to_hide_the_payment_buttons_of_erpnext(self):
+		def hide_buttons(value):
 			settings = frappe.get_single("Advance Invoice Settings")
-			settings.show_sales_order_payment_buttons = value
+			settings.hide_sales_order_payment_buttons = value
 			settings.save()
 
-		original = frappe.db.get_single_value("Advance Invoice Settings", "show_sales_order_payment_buttons")
-		self.addCleanup(show_buttons, original)
-		so = make_order()
-
-		for value in (1, 0):
-			show_buttons(value)
+		def hidden():
 			# Sales users may not read the settings; the form gets the value with the order.
 			so.run_method("onload")
-			self.assertEqual(so.get_onload().show_sales_order_payment_buttons, value)
+			return so.get_onload().hide_sales_order_payment_buttons
+
+		original = frappe.db.get_single_value("Advance Invoice Settings", "hide_sales_order_payment_buttons")
+		self.addCleanup(hide_buttons, original)
+		so = make_order()
+
+		# Hidden by default, also while the settings were never saved.
+		frappe.db.savepoint("no_settings")
+		frappe.db.delete("Singles", {"doctype": "Advance Invoice Settings"})
+		frappe.clear_document_cache("Advance Invoice Settings", "Advance Invoice Settings")
+		self.assertEqual(hidden(), 1)
+		frappe.db.rollback(save_point="no_settings")
+		frappe.clear_document_cache("Advance Invoice Settings", "Advance Invoice Settings")
+
+		for value in (0, 1):
+			hide_buttons(value)
+			self.assertEqual(hidden(), value)
 
 
 class TestFinalInvoice(IntegrationTestCase):
