@@ -1,6 +1,6 @@
 ---
 title: Einrichtung
-translated_from_rev: 08140b4
+translated_from_rev: 83a32ac
 ---
 
 Öffnen Sie nach der Installation der App die **Einstellungen Anzahlungsrechnung**. Ändern können sie System-Manager und Leitung Buchhaltung.

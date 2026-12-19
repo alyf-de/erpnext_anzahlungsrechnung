@@ -3,7 +3,7 @@ title: VAT on Advance Payments
 order: 60
 roles: [Accounts Manager, Accounts User, System Manager]
 sources: [erpnext_anzahlungsrechnung/advance_invoice/accounting.py, erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/, erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_account/]
-source_rev: 740ce71
+source_rev: 19b44b9
 ---
 
 Optionally, the app books the VAT contained in a payment for an **Advance Invoice** as of the payment date, and releases it when a final invoice deducts the payment. Without it, ERPNext books the payment gross on the customer.

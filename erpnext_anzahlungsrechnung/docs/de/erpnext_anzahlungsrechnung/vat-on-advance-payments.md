@@ -1,6 +1,6 @@
 ---
 title: Umsatzsteuer auf Anzahlungen
-translated_from_rev: 58e18f4
+translated_from_rev: 2caf8e0
 ---
 
 Auf Wunsch bucht die App die Umsatzsteuer, die in einer Zahlung zu einer **Anzahlungsrechnung** enthalten ist, zum Datum der Zahlung und löst sie auf, sobald eine Schlussrechnung die Zahlung abzieht. Ohne diese Einstellung bucht ERPNext die Zahlung brutto auf den Kunden.

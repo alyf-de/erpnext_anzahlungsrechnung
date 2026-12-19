@@ -1,6 +1,6 @@
 ---
 title: Zahlung erfassen
-translated_from_rev: 08140b4
+translated_from_rev: 83a32ac
 ---
 
 Die Zahlung auf eine **Anzahlungsrechnung** ist eine normale **Zahlung** auf den **Auftrag**, die mit der **Anzahlungsrechnung** verknüpft ist. ERPNext zählt sie als Anzahlung auf den **Auftrag**, und die Schlussrechnung zieht sie ab.
