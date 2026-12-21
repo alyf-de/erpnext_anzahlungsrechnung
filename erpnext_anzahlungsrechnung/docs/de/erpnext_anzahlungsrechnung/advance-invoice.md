@@ -1,6 +1,6 @@
 ---
 title: Anzahlungsrechnung erstellen
-translated_from_rev: c6a4f51
+translated_from_rev: eb89248
 ---
 
 Mit einer **Anzahlungsrechnung** berechnen Sie einen **Auftrag**, bevor etwas geliefert ist. Sie ist eine vollständige Rechnung mit eigenem Nummernkreis, bucht aber selbst nichts.
@@ -28,6 +28,8 @@ Sie können auch mit einer neuen **Anzahlungsrechnung** beginnen: Wählen Sie de
 Unternehmen, Kunde, Währung, Preisliste und Preise kommen aus dem **Auftrag**. Um einen Teil des **Auftrags** zu berechnen, können Sie Positionen verringern oder entfernen. Positionen hinzufügen oder neu aus einer Preisliste bepreisen können Sie nicht.
 
 Um in einem Entwurf neu anzufangen, klicken Sie auf _Positionen aus Auftrag holen_. Das ersetzt die Positionen. Adressen, Termine, Steuern und Zahlungsbedingungen werden dabei ebenfalls neu aus dem **Auftrag** übernommen.
+
+Der _Steuerbefreiungsgrund_ des **Auftrags** (ein Feld der App ERPNext Germany) wird übernommen und gedruckt. Er wird nicht aus den Positionen neu gebildet: Trifft er nach dem Entfernen von Positionen im Entwurf nicht mehr zu, leeren Sie das Feld.
 
 ## Fälligkeit und Zahlungsbedingungen
 

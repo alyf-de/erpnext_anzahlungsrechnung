@@ -1,6 +1,6 @@
 ---
 title: Schlussrechnung
-translated_from_rev: 740d5a4
+translated_from_rev: eb89248
 ---
 
 Die Schlussrechnung ist eine normale **Ausgangsrechnung** aus dem **Auftrag**. Sie bucht den Umsatz und zieht die erhaltenen Anzahlungen ab.
@@ -12,6 +12,8 @@ Die Schlussrechnung ist eine normale **Ausgangsrechnung** aus dem **Auftrag**. S
 3. Speichern und buchen Sie die Rechnung.
 
 Der Abzug geschieht von selbst dank der beiden Vorgaben für **Ausgangsrechnungen**, die die App setzt, siehe [Einrichtung](setup.md).
+
+Die Zahlungsbedingungen der Schlussrechnung bestimmt ERPNext selbst. Mit _Zahlungsbedingungen aus Auftrag/Angebot automatisch abrufen_ in den **Buchhaltungseinstellungen** wendet ERPNext alle Zeilen des Zahlungsplans des **Auftrags** erneut auf den Betrag an, der nach den Anzahlungen bleibt. Teilt der **Auftrag** seine Zahlungsbedingungen auf, legen Sie die Bedingungen der Schlussrechnung im Entwurf fest.
 
 ## Hinweise
 
@@ -26,6 +28,8 @@ Die Schlussrechnung weist jede abgezogene Zahlung mit der darin enthaltenen Umsa
 - in der E-Rechnung als vorausbezahlter Betrag mit einem Hinweis, der dieselben Zeilen enthält.
 
 Jede Zeile zeigt das Datum des Zahlungseingangs und den in dieser Rechnung abgezogenen Betrag. Bei einer Zahlung auf eine **Anzahlungsrechnung** zeigt sie außerdem die **Anzahlungsrechnung** und die in diesem Betrag enthaltene Umsatzsteuer. Eine Zahlung, deren **Anzahlungsrechnung** storniert wurde, erscheint als einfache Zahlung.
+
+Das Druckformat druckt außerdem den _Steuerbefreiungsgrund_ der **Ausgangsrechnung**, wenn er gesetzt ist.
 
 ## Teilschlussrechnungen
 

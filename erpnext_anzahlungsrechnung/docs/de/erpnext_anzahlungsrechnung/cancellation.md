@@ -1,11 +1,11 @@
 ---
 title: Anzahlungsrechnung stornieren
-translated_from_rev: 740d5a4
+translated_from_rev: eb89248
 ---
 
 Eine gebuchte **Anzahlungsrechnung** stornieren Sie mit einer Stornorechnung.
 
-Die Leitung Buchhaltung sieht bei einer unbezahlten **Anzahlungsrechnung** zusätzlich die normale Schaltfläche _Stornieren_. Nutzen Sie sie nur für eine nie versandte; hat der Kunde sie erhalten, stellen Sie eine Stornorechnung aus.
+Die Leitung Buchhaltung sieht bei einer unbezahlten **Anzahlungsrechnung** zusätzlich die normale Schaltfläche _Stornieren_. Nutzen Sie sie nur für eine nie versandte; hat der Kunde sie erhalten, stellen Sie eine Stornorechnung aus. Löschen Sie eine stornierte **Anzahlungsrechnung**, wird ihre Nummer nur frei, wenn es die letzte war; sonst bleibt eine Lücke.
 
 ## Stornorechnung erstellen
 
