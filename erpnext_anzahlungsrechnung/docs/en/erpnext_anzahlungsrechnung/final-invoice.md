@@ -16,6 +16,8 @@ The final invoice is a normal **Sales Invoice** from the order. It books the rev
 
 The deduction works by itself because of the two **Sales Invoice** defaults the app sets, see [Setup](setup.md).
 
+The payment terms of the final invoice are ERPNext's own. With _Automatically fetch Payment Terms from Order/Quotation_ in **Accounts Settings**, ERPNext applies all rows of the order's payment schedule again to the amount left after the advances. If the order splits its payment terms, set the terms of the final invoice on the draft.
+
 ## Warnings
 
 - **Unpaid Advance Invoices** are not deducted, and of a partly paid one only the payments received. When you save the draft, the invoice lists every **Advance Invoice** of the order that is not fully paid, with its outstanding amount. These are closed once the **Sales Order** is fully billed. One without any payment can get a cancellation invoice instead.
@@ -29,6 +31,8 @@ The final invoice states each deducted payment with the VAT contained in it, as 
 - in the e-invoice, as prepaid amount plus a note with the same rows.
 
 Each row shows the date the payment was received and the amount deducted on this invoice. For a payment on an **Advance Invoice** it also shows the **Advance Invoice** and the VAT contained in that amount. A payment whose **Advance Invoice** was cancelled is listed as a plain payment.
+
+The print format also prints the _Tax Exemption Reason_ of the **Sales Invoice** when it is set.
 
 ## Partial final invoices
 

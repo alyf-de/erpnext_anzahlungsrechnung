@@ -56,7 +56,7 @@ To move to this version:
 1. Still on the old version, bill every Sales Order that has Down Payment Invoices with its
    final invoice, so that none is outstanding. Journal Entries for an outstanding one are
    not reversed any more afterwards.
-2. Keep the PDFs of the Down Payment Invoices.
+2. Keep the PDFs of the Down Payment Invoices and of the final invoices that deducted them.
 3. Run `bench --site [site] set-config remove_down_payment_invoices 1` and migrate again.
 
 The migration then removes the DocTypes Down Payment Invoice, Down Payment Settings, Sales

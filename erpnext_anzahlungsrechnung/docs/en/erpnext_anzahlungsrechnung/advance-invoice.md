@@ -32,6 +32,8 @@ Company, customer, currency, price list and prices come from the order. You can 
 
 To start over on a draft, click _Get Items from Sales Order_. This replaces the lines. Addresses, dates, taxes and payment terms are also taken from the **Sales Order** again.
 
+The _Tax Exemption Reason_ of the **Sales Order** (a field of the app ERPNext Germany) is taken over and printed. It is not rebuilt from the lines: if you remove lines from the draft and it no longer applies, clear it.
+
 ## Due date and payment terms
 
 An **Advance Invoice** has exactly one row in its payment schedule. Its due date is set by this rule:

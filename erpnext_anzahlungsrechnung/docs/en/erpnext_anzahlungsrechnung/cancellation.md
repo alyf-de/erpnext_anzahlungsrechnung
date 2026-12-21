@@ -8,7 +8,7 @@ source_rev: 02f50fd
 
 A submitted **Advance Invoice** is cancelled with a cancellation invoice.
 
-Accounts Managers also see the standard _Cancel_ on an unpaid **Advance Invoice**. Use it only for one that was never sent; once the customer has it, issue a cancellation invoice.
+Accounts Managers also see the standard _Cancel_ on an unpaid **Advance Invoice**. Use it only for one that was never sent; once the customer has it, issue a cancellation invoice. Deleting a cancelled **Advance Invoice** frees its number only if it was the last one; otherwise a gap stays.
 
 ## Create the cancellation invoice
 

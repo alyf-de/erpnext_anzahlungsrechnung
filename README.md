@@ -53,7 +53,7 @@ On `bench migrate` a patch removes the DocTypes **Down Payment Invoice**, **Down
 On a site that holds submitted or cancelled Down Payment Invoices the migration stops and changes nothing. Until you take one of the two ways, the site runs the new code on the old data: **Sales Orders** do not open, payments cannot be submitted and **Sales Invoices** for a **Sales Order** cannot be saved; take one right away. Either switch the app to `version-16-legacy` and migrate again, or move to this version:
 
 1. Still on the old version, bill every **Sales Order** that has Down Payment Invoices with its final invoice. Journal Entries of an outstanding Down Payment Invoice are not reversed any more afterwards.
-2. Keep the PDFs of the Down Payment Invoices; they can no longer be opened or printed afterwards.
+2. Keep the PDFs of the Down Payment Invoices and of the final invoices that deducted them. Afterwards a Down Payment Invoice can no longer be opened or printed, and such a final invoice prints without its down payments.
 3. Run `bench --site [site] set-config remove_down_payment_invoices 1` and migrate again.
 
 ### Contributing

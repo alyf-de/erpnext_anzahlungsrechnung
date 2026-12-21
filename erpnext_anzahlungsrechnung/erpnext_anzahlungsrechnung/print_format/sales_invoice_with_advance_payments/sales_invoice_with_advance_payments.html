@@ -158,6 +158,11 @@
 				</tr>
 				{% endif %}
 			{% endfor %}
+			{% if doc.get("tax_exemption_reason") %}
+			<tr>
+				<td colspan="5" style="white-space: pre-line">{{ doc.get("tax_exemption_reason") | e }}</td>
+			</tr>
+			{% endif %}
 			<tr>
 				<td colspan="4"><strong>{{ _("Grand Total") }}</strong></td>
 				<td class="text-right"><strong>{{ doc.get_formatted("grand_total") }}</strong></td>

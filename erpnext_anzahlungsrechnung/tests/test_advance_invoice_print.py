@@ -118,6 +118,18 @@ class TestAdvanceInvoicePrint(IntegrationTestCase):
 		ai.items[0].item_tax_rate = json.dumps({"Umsatzsteuer 7 % - _TC2": 0})
 		self.assertEqual(get_tax_base(ai, ai.taxes[0]), 300)
 
+	def test_tax_exemption_reason_is_printed_when_set_and_kept_by_the_cancellation_invoice(self):
+		ai = make_advance_invoice(make_order(1000).name, args={"mode": "items"})
+		ai.insert()
+		self.assertNotIn("Reverse charge", printed_text(ai))
+
+		ai.tax_exemption_reason = "Reverse charge"
+		ai.save()
+		ai.submit()
+
+		self.assertIn("Reverse charge", printed_text(ai))
+		self.assertEqual(make_advance_return(ai.name).tax_exemption_reason, "Reverse charge")
+
 	def test_prices_including_tax_are_printed_net(self):
 		so = make_order(1190, taxes=({**VAT_19, "included_in_print_rate": 1},))
 		ai = make_advance_invoice(so.name, args={"mode": "items"})

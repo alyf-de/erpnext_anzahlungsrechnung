@@ -110,7 +110,7 @@ msgstr ""
 
 #: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.py:418
 #, python-brace-format
-msgid "Advance Invoices cannot exceed what is left to bill of Sales Order {0}. Billed by final invoices: {1}, not yet deducted Advance Invoices: {2}, left: {3}."
+msgid "Advance Invoices cannot exceed what is left to bill of Sales Order {0} (net amounts). Billed by final invoices: {1}, not yet deducted Advance Invoices: {2}, left: {3}."
 msgstr ""
 
 #: erpnext_anzahlungsrechnung/advance_invoice/einvoice.py:71
@@ -531,6 +531,12 @@ msgstr ""
 #. 'Advance Invoice Settings'
 #: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/advance_invoice_settings.json:95
 msgid "Show Advance Invoiced in Sales Order List"
+msgstr ""
+
+#. Label of the tax_exemption_reason (Small Text) field in DocType
+#. 'Advance Invoice'
+#: erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice/advance_invoice.json:818
+msgid "Tax Exemption Reason"
 msgstr ""
 
 #: erpnext_anzahlungsrechnung/advance_invoice/accounting.py:272

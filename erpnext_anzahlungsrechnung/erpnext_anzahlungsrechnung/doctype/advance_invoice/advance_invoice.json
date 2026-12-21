@@ -57,6 +57,7 @@
   "items",
   "section_taxes",
   "taxes_and_charges",
+  "tax_exemption_reason",
   "tax_category",
   "column_break_taxes",
   "shipping_rule",
@@ -810,6 +811,12 @@
    "fieldtype": "Date",
    "label": "Expected Service Period To",
    "print_hide": 1
+  },
+  {
+   "depends_on": "tax_exemption_reason",
+   "fieldname": "tax_exemption_reason",
+   "fieldtype": "Small Text",
+   "label": "Tax Exemption Reason"
   }
  ],
  "grid_page_length": 50,
@@ -823,7 +830,7 @@
    "link_fieldname": "advance_invoice"
   }
  ],
- "modified": "2026-12-17 23:09:27.435089",
+ "modified": "2026-12-21 16:15:20.414988",
  "modified_by": "Administrator",
  "module": "ERPNext Anzahlungsrechnung",
  "name": "Advance Invoice",

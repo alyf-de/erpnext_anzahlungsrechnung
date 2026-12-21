@@ -17,7 +17,7 @@ from erpnext.accounts.party import get_party_account_currency
 from erpnext.controllers.selling_controller import SellingController
 from frappe import _
 from frappe.model.mapper import get_mapped_doc
-from frappe.model.naming import make_autoname
+from frappe.model.naming import make_autoname, revert_series_if_last
 from frappe.query_builder.functions import Sum
 from frappe.utils import add_days, flt, fmt_money, formatdate, getdate, today
 
@@ -117,6 +117,7 @@ class AdvanceInvoice(SellingController):
 			"Return Issued",
 		]
 		tax_category: DF.Link | None
+		tax_exemption_reason: DF.SmallText | None
 		tax_id: DF.Data | None
 		taxes: DF.Table[SalesTaxesandCharges]
 		taxes_and_charges: DF.Link | None
@@ -134,6 +135,11 @@ class AdvanceInvoice(SellingController):
 	def validate(self):
 		if self.is_return:
 			self.validate_return()
+		if self.amended_from and self.docstatus == 0:
+			# Desk's Amend copies no-copy fields: the number and the close flag of the cancelled original.
+			# On submit docstatus is already 1, so the title set here stays the placeholder until make_autoname.
+			self.title = self.name
+			self.is_closed = 0
 		# Placeholder until submit, so links to a draft show something.
 		# Not in before_insert: the hash name is not set there yet.
 		self.title = self.title or self.name
@@ -161,6 +167,11 @@ class AdvanceInvoice(SellingController):
 		self.set_due_date()
 		self.calculate_outstanding_amount()
 		self.set_status()
+
+	def after_delete(self):
+		# The number is in the title, not in the name, so Frappe does not hand it back itself.
+		if self.docstatus == 2:
+			revert_series_if_last(self.naming_series, self.title, self)
 
 	def validate_return(self):
 		"""A return (Storno) must mirror a submitted Advance Invoice that no final
@@ -415,7 +426,7 @@ class AdvanceInvoice(SellingController):
 		if flt(self.net_total) > left + ROUNDING_TOLERANCE:
 			frappe.throw(
 				_(
-					"Advance Invoices cannot exceed what is left to bill of Sales Order {0}. Billed by final invoices: {1}, not yet deducted Advance Invoices: {2}, left: {3}."
+					"Advance Invoices cannot exceed what is left to bill of Sales Order {0} (net amounts). Billed by final invoices: {1}, not yet deducted Advance Invoices: {2}, left: {3}."
 				).format(
 					self.sales_order,
 					fmt_money(billed, currency=self.currency),
@@ -542,19 +553,10 @@ def get_left_to_invoice(sales_order: str, exclude: str | None = None) -> tuple[f
 	"""Net amount of the order left to invoice in advance: its net total minus what final
 	invoices billed, minus the net of the Advance Invoices (other than ``exclude``) that no
 	final invoice has deducted yet. Returns billed, open and left."""
-	order = frappe.qb.DocType("Sales Order")
-	item = frappe.qb.DocType("Sales Order Item")
-	net_total, billed_amount, amount = (
-		frappe.qb.from_(order)
-		.join(item)
-		.on(item.parent == order.name)
-		.select(order.net_total, Sum(item.billed_amt), Sum(item.amount))
-		.where(order.name == sales_order)
-		.groupby(order.name)
-	).run()[0]
-	# As per_billed, not rounded: with the precision of a Percent field the last cents of a
-	# large order would be refused.
-	billed = flt(net_total) * flt(billed_amount) / flt(amount) if flt(amount) else 0
+	net_total, per_billed = frappe.db.get_value("Sales Order", sales_order, ["net_total", "per_billed"])
+	# ponytail: the order's "% Amount Billed". With prices including tax and mixed rates a partial
+	# final invoice by line skews it by the VAT difference; sum net_amount per line if that matters.
+	billed = flt(net_total) * flt(per_billed) / 100
 
 	advances = [advance for advance in get_invoiced_advances(sales_order) if advance.name != exclude]
 	deducted = {}
@@ -726,6 +728,8 @@ def make_advance_invoice(
 		target.to_date = source.to_date
 		# Also when empty: set_missing_values would rebuild the taxes from the draft's template.
 		target.taxes_and_charges = source.taxes_and_charges
+		# The field comes with ERPNext Germany; the order may not have it.
+		target.tax_exemption_reason = source.get("tax_exemption_reason")
 
 		if mode == "percentage":
 			# "Get Items from Sales Order" on a draft replaces its lines.
@@ -879,6 +883,8 @@ def make_advance_return(source_name: str, target_doc: str | dict | None = None):
 		target.due_date = target.posting_date or today()
 		if target.discount_amount:
 			target.discount_amount = -1 * flt(source.discount_amount)
+		# The negated freight row stays; the rule would add the charge again, positive.
+		target.shipping_rule = None
 		target.run_method("calculate_taxes_and_totals")
 
 	table_maps = {

@@ -128,6 +128,7 @@ def make_order(
 	items=None,
 	currency="EUR",
 	conversion_rate=1,
+	shipping_rule=None,
 ):
 	"""Submitted Sales Order, by default 1000 net with 19 % VAT. ``schedule``:
 	list of ``(invoice_portion, due_date)`` or ``(invoice_portion, due_date, payment_term)``
@@ -144,6 +145,7 @@ def make_order(
 	so.transaction_date = transaction_date or nowdate()
 	so.delivery_date = add_days(nowdate(), 10)
 	so.payment_terms_template = payment_terms_template
+	so.shipping_rule = shipping_rule
 	for item in items or [{"item_code": ITEM, "qty": 2, "rate": amount / 2}]:
 		so.append("items", item)
 	for tax in taxes:
@@ -164,6 +166,25 @@ def make_order(
 	so.insert()
 	so.submit()
 	return so
+
+
+def make_shipping_rule(amount=50) -> str:
+	label = f"_Test Advance Invoice Shipping {amount}"
+	if not frappe.db.exists("Shipping Rule", label):
+		frappe.get_doc(
+			{
+				"doctype": "Shipping Rule",
+				"label": label,
+				"company": COMPANY,
+				"account": "Freight and Forwarding Charges - _TC2",
+				"cost_center": "Main - _TC2",
+				"shipping_rule_type": "Selling",
+				"calculate_based_on": "Fixed",
+				"shipping_amount": amount,
+				"worldwide_shipping": 1,
+			}
+		).insert()
+	return label
 
 
 def submitted_advance_invoice(so, percentage=50):
@@ -561,16 +582,43 @@ class TestAdvanceInvoiceCreation(IntegrationTestCase):
 
 	def test_cancelled_invoice_can_be_amended(self):
 		ai = submitted_advance_invoice(make_order(1000))
+		set_closed(ai.name, 1)
+		ai.reload()
 		ai.cancel()
 
-		amended = frappe.copy_doc(ai, ignore_no_copy=False)  # as the form does
+		# Desk's Amend copies the no-copy fields too: the number and the close flag.
+		amended = frappe.copy_doc(ai)
 		amended.docstatus = 0
 		amended.amended_from = ai.name
+		self.assertEqual(amended.title, ai.title)
 		amended.insert()
-		amended.submit()
 
 		self.assertNotEqual(amended.title, ai.title)
+		self.assertFalse(amended.is_closed)
+
+		amended.submit()
+
+		self.assertTrue(amended.title.startswith(f"ARE-{getdate().year}-"))
+		self.assertNotEqual(amended.title, ai.title)
 		self.assertEqual(amended.status, "Unpaid")
+
+	def test_deleting_the_last_cancelled_invoice_gives_its_number_back(self):
+		ai = submitted_advance_invoice(make_order(1000), 20)
+		number = ai.title
+		ai.cancel()
+		frappe.delete_doc("Advance Invoice", ai.name)
+
+		self.assertEqual(submitted_advance_invoice(make_order(1000), 20).title, number)
+
+	def test_deleting_an_earlier_cancelled_invoice_leaves_the_number_gap(self):
+		so = make_order(1000)
+		first = submitted_advance_invoice(so, 20)
+		second = submitted_advance_invoice(so, 20)
+		first.cancel()
+		frappe.delete_doc("Advance Invoice", first.name)
+
+		third = submitted_advance_invoice(so, 20)
+		self.assertEqual(int(third.title[-5:]), int(second.title[-5:]) + 1)
 
 	def test_duplicate_does_not_keep_the_posting_date(self):
 		self.assertTrue(frappe.get_meta("Advance Invoice").get_field("posting_date").no_copy)
@@ -1511,6 +1559,19 @@ class TestAdvanceInvoiceReturn(IntegrationTestCase):
 
 		# Cancelling the return would count the first invoice again: 150 %.
 		self.assertRaisesRegex(frappe.ValidationError, "cannot exceed", storno.cancel)
+
+	def test_cancellation_invoice_takes_the_freight_of_a_shipping_rule_as_it_is(self):
+		so = make_order(1000, shipping_rule=make_shipping_rule(50))
+		ai = make_advance_invoice(so.name, args={"mode": "items"})
+		ai.insert()
+		ai.submit()
+		freight = [tax for tax in ai.taxes if tax.charge_type == "Actual"]
+		self.assertEqual([flt(tax.tax_amount) for tax in freight], [50])
+
+		storno = make_advance_return(ai.name).insert()
+		storno.submit()
+
+		self.assertEqual(flt(storno.grand_total), -flt(ai.grand_total))
 
 	def test_cancellation_invoice_must_cancel_in_full(self):
 		so = make_order(1000)
