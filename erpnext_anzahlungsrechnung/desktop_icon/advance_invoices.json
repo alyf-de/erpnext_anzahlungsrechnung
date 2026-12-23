@@ -1,0 +1,21 @@
+{
+ "app": "erpnext_anzahlungsrechnung",
+ "bg_color": "gray",
+ "creation": "2026-12-15 01:24:09.719755",
+ "docstatus": 0,
+ "doctype": "Desktop Icon",
+ "hidden": 0,
+ "icon": "hand-coins",
+ "icon_type": "Link",
+ "idx": 0,
+ "label": "Advance Invoices",
+ "link_to": "Advance Invoices",
+ "link_type": "Workspace Sidebar",
+ "modified": "2026-12-15 01:24:09.719755",
+ "modified_by": "Administrator",
+ "name": "Advance Invoices",
+ "owner": "Administrator",
+ "restrict_removal": 0,
+ "roles": [],
+ "standard": 1
+}

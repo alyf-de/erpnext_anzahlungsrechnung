@@ -1,37 +1,16 @@
-_PAYMENT_SCHEDULE_FIELD_DESCRIPTION = "Last line: final invoice. Earlier lines: down-payment portions."
-
-
 def get_property_setters():
-	"""
-	Property Setters for ERPNext Anzahlungsrechnung (updates are triggered by patches.txt.)
-	DocTypes are ordered alphabetically.
-	"""
+	"""(fieldname, property, value, property type) per DocType; no fieldname: set on the DocType.
+
+	Created by install.py. After a change, update the date of the line in patches.txt; a
+	migrate then sets all of them again, also those a site has changed."""
 	return {
-		"Company": [
-			("book_advance_payments_in_separate_party_account", "default", "0"),
-			("book_advance_payments_in_separate_party_account", "hidden", "1"),
+		# A standard DocType cannot carry a default print format itself.
+		"Advance Invoice": [
+			(None, "default_print_format", "Advance Invoice", "Data"),
 		],
-		"Quotation": [
-			("payment_schedule", "description", _PAYMENT_SCHEDULE_FIELD_DESCRIPTION),
-		],
-		"Sales Order": [
-			("payment_schedule", "description", _PAYMENT_SCHEDULE_FIELD_DESCRIPTION),
-		],
+		# Without them a Sales Invoice made from the order does not deduct the advances by itself.
 		"Sales Invoice": [
-			(
-				"update_billed_amount_in_sales_order",
-				"description",
-				"Activate to reduce the billed amount in the Sales Order. Important for creating further invoices.",
-			),
-			(
-				"allocate_advances_automatically",
-				"default",
-				"1",
-			),
-			(
-				"only_include_allocated_payments",
-				"default",
-				"1",
-			),
+			("allocate_advances_automatically", "default", "1", "Text"),
+			("only_include_allocated_payments", "default", "1", "Text"),
 		],
 	}

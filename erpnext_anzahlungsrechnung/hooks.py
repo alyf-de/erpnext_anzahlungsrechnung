@@ -1,7 +1,7 @@
 app_name = "erpnext_anzahlungsrechnung"
 app_title = "ERPNext Anzahlungsrechnung"
 app_publisher = "ALYF GmbH"
-app_description = "tbd."
+app_description = "German advance invoices (Anzahlungsrechnungen) for ERPNext: issue them from a Sales Order, deduct the payments on the final invoice, with print, e-invoice and optional VAT booking."
 app_email = "support@alyf.de"
 app_license = "mit"
 
@@ -48,8 +48,14 @@ ignore_translatable_strings_from = ["frappe", "erpnext"]
 # page_js = {"page" : "public/js/file.js"}
 
 # include js in doctype views
-doctype_js = {"Sales Order": "public/js/sales_order.js"}
-# doctype_list_js = {"doctype" : "public/js/doctype_list.js"}
+doctype_js = {
+	"Sales Order": [
+		"public/js/advance_invoice_dialog.js",
+		"public/js/sales_order_advance_invoice.js",
+	],
+	"Advance Invoice": "public/js/advance_invoice_dialog.js",
+}
+doctype_list_js = {"Sales Order": "public/js/sales_order_list.js"}
 # doctype_tree_js = {"doctype" : "public/js/doctype_tree.js"}
 # doctype_calendar_js = {"doctype" : "public/js/doctype_calendar.js"}
 
@@ -84,8 +90,8 @@ doctype_js = {"Sales Order": "public/js/sales_order.js"}
 # add methods and filters to jinja environment
 jinja = {
 	"methods": [
-		"erpnext_anzahlungsrechnung.erpnext_anzahlungsrechnung.doctype.down_payment_invoice.down_payment_tax_allocation",
-		"erpnext_anzahlungsrechnung.scripts.print_and_e_invoice_utils.get_final_invoice_prior_down_payments",
+		"erpnext_anzahlungsrechnung.advance_invoice.sales_invoice.get_advance_payments",
+		"erpnext_anzahlungsrechnung.advance_invoice.print_format.get_tax_base",
 	],
 }
 
@@ -98,7 +104,7 @@ after_install = "erpnext_anzahlungsrechnung.install.after_install"
 # Uninstallation
 # ------------
 
-# before_uninstall = "erpnext_anzahlungsrechnung.uninstall.before_uninstall"
+before_uninstall = "erpnext_anzahlungsrechnung.uninstall.before_uninstall"
 # after_uninstall = "erpnext_anzahlungsrechnung.uninstall.after_uninstall"
 
 # Integration Setup
@@ -135,32 +141,58 @@ after_install = "erpnext_anzahlungsrechnung.install.after_install"
 # 	"Event": "frappe.desk.doctype.event.event.has_permission",
 # }
 
+extend_bootinfo = "erpnext_anzahlungsrechnung.advance_invoice.sales_order.extend_bootinfo"
+
 # Document Events
 # ---------------
 # Hook on document methods and events
 
 doc_events = {
-	"Company": {
-		"validate": "erpnext_anzahlungsrechnung.scripts.company.validate",
+	"Advance Invoice": {
+		"validate": "erpnext_anzahlungsrechnung.advance_invoice.einvoice.validate",
+		"on_submit": "erpnext_anzahlungsrechnung.advance_invoice.einvoice.on_submit",
+	},
+	"Journal Entry": {
+		"on_cancel": "erpnext_anzahlungsrechnung.advance_invoice.accounting.on_consumer_cancel",
 	},
 	"Payment Entry": {
-		"on_submit": "erpnext_anzahlungsrechnung.scripts.payment_entry.on_submit",
-	},
-	"Sales Invoice": {
-		"before_print": "erpnext_anzahlungsrechnung.scripts.print_and_e_invoice_utils.before_print",
-		"before_validate": "erpnext_anzahlungsrechnung.scripts.sales_invoice.before_validate",
-		"validate": "erpnext_anzahlungsrechnung.scripts.sales_invoice.validate",
-		"on_submit": "erpnext_anzahlungsrechnung.scripts.sales_invoice.on_submit",
-		"before_cancel": "erpnext_anzahlungsrechnung.scripts.sales_invoice.before_cancel",
+		"validate": "erpnext_anzahlungsrechnung.advance_invoice.payment_entry.validate",
+		"on_submit": [
+			"erpnext_anzahlungsrechnung.advance_invoice.payment_entry.on_submit",
+			"erpnext_anzahlungsrechnung.advance_invoice.accounting.on_payment_entry_submit",
+		],
+		"on_update_after_submit": "erpnext_anzahlungsrechnung.advance_invoice.accounting.on_payment_entry_update",
+		"before_cancel": "erpnext_anzahlungsrechnung.advance_invoice.accounting.on_payment_entry_cancel",
+		"on_cancel": [
+			"erpnext_anzahlungsrechnung.advance_invoice.payment_entry.on_cancel",
+			"erpnext_anzahlungsrechnung.advance_invoice.accounting.on_consumer_cancel",
+		],
 	},
 	"Sales Order": {
-		"before_validate": "erpnext_anzahlungsrechnung.scripts.sales_order.before_validate",
-		"before_update_after_submit": "erpnext_anzahlungsrechnung.scripts.sales_order.before_update_after_submit",
+		"onload": "erpnext_anzahlungsrechnung.advance_invoice.sales_order.onload",
+	},
+	"Sales Invoice": {
+		"after_einvoice_generation": "erpnext_anzahlungsrechnung.advance_invoice.einvoice.add_advance_payments_note",
+		"validate": "erpnext_anzahlungsrechnung.advance_invoice.sales_invoice.validate",
+		"on_submit": "erpnext_anzahlungsrechnung.advance_invoice.sales_invoice.update_advance_invoice_status",
+		"on_cancel": [
+			"erpnext_anzahlungsrechnung.advance_invoice.accounting.on_consumer_cancel",
+			"erpnext_anzahlungsrechnung.advance_invoice.sales_invoice.update_advance_invoice_status",
+		],
+	},
+	"Unreconcile Payment": {
+		"on_submit": "erpnext_anzahlungsrechnung.advance_invoice.accounting.on_unreconcile",
 	},
 }
 
 # Scheduled Tasks
 # ---------------
+
+scheduler_events = {
+	"daily": [
+		"erpnext_anzahlungsrechnung.erpnext_anzahlungsrechnung.doctype.advance_invoice.advance_invoice.update_overdue_advance_invoices",
+	],
+}
 
 # scheduler_events = {
 # 	"all": [
@@ -193,23 +225,27 @@ doc_events = {
 # 	"Task": "erpnext_anzahlungsrechnung.custom.task.CustomTaskMixin"
 # }
 
-override_doctype_class = {
-	"Payment Terms Template": "erpnext_anzahlungsrechnung.overrides.payment_terms_template.PaymentTermsTemplate",
-	"Quotation": "erpnext_anzahlungsrechnung.overrides.quotation.Quotation",
-	"Sales Order": "erpnext_anzahlungsrechnung.overrides.sales_order.SalesOrder",
+# Used by eu_einvoice only, if installed.
+einvoice_generators = {
+	"Advance Invoice": "erpnext_anzahlungsrechnung.advance_invoice.einvoice_generator.AdvanceInvoiceGenerator",
 }
 
+# Used by banking's Bank Reconciliation Tool Beta, if installed. The doctype list is
+# ERPNext's: it adds the "Advance Invoice" checkbox to the tool's match filters.
+bank_reconciliation_doctypes = ["Advance Invoice"]
+get_matching_queries = "erpnext_anzahlungsrechnung.advance_invoice.bank_reconciliation.get_matching_queries"
+get_payment_entries = "erpnext_anzahlungsrechnung.advance_invoice.bank_reconciliation.get_payment_entries"
+
 override_doctype_dashboards = {
-	"Sales Order": ["erpnext_anzahlungsrechnung.sales_order_dashboard.extend_sales_order_dashboard"],
+	"Sales Order": "erpnext_anzahlungsrechnung.advance_invoice.sales_order.get_dashboard_data",
 }
 
 # Overriding Methods
 # ------------------------------
 
-override_whitelisted_methods = {
-	"erpnext.selling.doctype.quotation.quotation.make_sales_order": "erpnext_anzahlungsrechnung.scripts.quotation.make_sales_order",
-	"erpnext.accounts.doctype.sales_invoice.sales_invoice.make_sales_return": "erpnext_anzahlungsrechnung.scripts.sales_invoice.make_sales_return",
-}
+# override_whitelisted_methods = {
+# 	"frappe.desk.doctype.event.event.get_events": "erpnext_anzahlungsrechnung.event.get_events"
+# }
 
 # exempt linked doctypes from being automatically cancelled
 #
@@ -262,7 +298,7 @@ override_whitelisted_methods = {
 # ]
 
 # Automatically update python controller files with type annotations for this app.
-# export_python_type_annotations = True
+export_python_type_annotations = True
 
 # default_log_clearing_doctypes = {
 # 	"Logging DocType Name": 30  # days to retain logs

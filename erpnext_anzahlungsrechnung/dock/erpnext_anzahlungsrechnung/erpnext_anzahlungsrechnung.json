@@ -1,0 +1,24 @@
+{
+ "app": "erpnext_anzahlungsrechnung",
+ "creation": "2026-12-15 01:24:09.745612",
+ "docstatus": 0,
+ "doctype": "Dock",
+ "idx": 0,
+ "items": [
+  {
+   "added": 0,
+   "hidden": 0,
+   "icon": "hand-coins",
+   "link_to": "Advance Invoices",
+   "link_type": "Sidebar",
+   "title": "Advance Invoices"
+  }
+ ],
+ "modified": "2026-12-15 01:24:09.745612",
+ "modified_by": "Administrator",
+ "mount_on": "erpnext",
+ "name": "erpnext_anzahlungsrechnung",
+ "owner": "Administrator",
+ "standard": 1,
+ "user": ""
+}
