@@ -2,7 +2,7 @@
 title: Setup
 order: 10
 roles: [System Manager, Accounts Manager]
-sources: [erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/, erpnext_anzahlungsrechnung/advance_invoice/custom_fields.py, erpnext_anzahlungsrechnung/advance_invoice/print_format.py, erpnext_anzahlungsrechnung/advance_invoice/einvoice.py]
+sources: [erpnext_anzahlungsrechnung/erpnext_anzahlungsrechnung/doctype/advance_invoice_settings/, erpnext_anzahlungsrechnung/custom_fields.py, erpnext_anzahlungsrechnung/property_setters.py, erpnext_anzahlungsrechnung/advance_invoice/print_format.py, erpnext_anzahlungsrechnung/advance_invoice/einvoice.py]
 source_rev: 02f50fd
 ---
 

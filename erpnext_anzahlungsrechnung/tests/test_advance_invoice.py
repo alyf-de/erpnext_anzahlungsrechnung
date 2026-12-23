@@ -17,7 +17,6 @@ from frappe.model.naming import NamingSeries
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, flt, fmt_money, formatdate, getdate, money_in_words, nowdate
 
-from erpnext_anzahlungsrechnung.advance_invoice.custom_fields import make_custom_fields
 from erpnext_anzahlungsrechnung.advance_invoice.payment_entry import get_open_advance_invoices
 from erpnext_anzahlungsrechnung.advance_invoice.sales_invoice import (
 	get_advance_payments,
@@ -32,6 +31,7 @@ from erpnext_anzahlungsrechnung.erpnext_anzahlungsrechnung.doctype.advance_invoi
 	set_closed,
 	update_overdue_advance_invoices,
 )
+from erpnext_anzahlungsrechnung.install import make_custom_fields
 
 COMPANY = "_Test Company 2"
 CUSTOMER = "_Test Advance Invoice Customer"

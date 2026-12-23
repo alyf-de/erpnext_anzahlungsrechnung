@@ -10,7 +10,7 @@ from frappe.custom.doctype.property_setter.property_setter import make_property_
 from frappe.tests import IntegrationTestCase
 from frappe.utils import flt
 
-from erpnext_anzahlungsrechnung.advance_invoice.custom_fields import make_property_setters
+from erpnext_anzahlungsrechnung.install import after_install
 from erpnext_anzahlungsrechnung.tests.test_advance_invoice import make_order, pay, submitted_advance_invoice
 
 OLD_SALES_INVOICE_PRINT_FORMAT = "Rechnung (inkl. Anzahlungs- und Schlussrechnung)"
@@ -45,14 +45,13 @@ class TestOldSolutionRemoved(IntegrationTestCase):
 		self.assertFalse(any("Down Payment Invoice" in group["items"] for group in transactions))
 
 	def test_final_invoice_from_the_order_deducts_paid_advance_by_itself(self):
-		# As on a fresh site: only what after_install creates. Not all of after_install:
+		# As on a fresh site: only what after_install creates. Without the custom fields:
 		# create_custom_fields runs DDL, which commits halfway through the test.
-		self.assertIn(
-			f"{APP}.advance_invoice.custom_fields.make_property_setters", frappe.get_hooks("after_install")
-		)
+		self.assertIn(f"{APP}.install.after_install", frappe.get_hooks("after_install"))
 		for name in SALES_INVOICE_DEFAULTS:
 			frappe.delete_doc("Property Setter", name)
-		make_property_setters()
+		with patch(f"{APP}.install.make_custom_fields"):
+			after_install()
 		so = make_order(1000)
 		ai = submitted_advance_invoice(so, 50)
 		pay(ai)
@@ -78,6 +77,7 @@ class TestOldSolutionRemoved(IntegrationTestCase):
 		self.assertFalse(frappe.db.exists("Custom Field", "Sales Invoice Advance-advance_invoice"))
 		for name in SALES_INVOICE_DEFAULTS:
 			self.assertFalse(frappe.db.exists("Property Setter", name))
+		self.assertFalse(frappe.db.exists("Property Setter", "Advance Invoice-main-default_print_format"))
 		self.assertFalse(frappe.db.exists("Dock", APP))
 		self.assertFalse(frappe.db.exists("Desktop Icon", "Advance Invoices"))
 

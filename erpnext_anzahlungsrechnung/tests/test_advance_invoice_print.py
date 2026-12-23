@@ -14,12 +14,12 @@ from erpnext_anzahlungsrechnung.advance_invoice.print_format import (
 	PRINT_FORMAT_NAME,
 	SALES_INVOICE_PRINT_FORMAT_NAME,
 	get_tax_base,
-	set_default_print_format,
 )
 from erpnext_anzahlungsrechnung.erpnext_anzahlungsrechnung.doctype.advance_invoice.advance_invoice import (
 	make_advance_invoice,
 	make_advance_return,
 )
+from erpnext_anzahlungsrechnung.install import make_property_setters
 from erpnext_anzahlungsrechnung.tests.test_advance_invoice import (
 	ITEM,
 	ITEM_2,
@@ -41,7 +41,8 @@ def printed_text(doc) -> str:
 
 class TestAdvanceInvoicePrint(IntegrationTestCase):
 	def test_format_is_the_default(self):
-		set_default_print_format()
+		frappe.delete_doc("Property Setter", "Advance Invoice-main-default_print_format")
+		make_property_setters()
 		self.assertEqual(frappe.get_meta("Advance Invoice").default_print_format, PRINT_FORMAT_NAME)
 
 	def test_invoice_shows_number_order_and_totals(self):

@@ -99,16 +99,12 @@ jinja = {
 # ------------
 
 # before_install = "erpnext_anzahlungsrechnung.install.before_install"
-after_install = [
-	"erpnext_anzahlungsrechnung.advance_invoice.custom_fields.make_custom_fields",
-	"erpnext_anzahlungsrechnung.advance_invoice.custom_fields.make_property_setters",
-	"erpnext_anzahlungsrechnung.advance_invoice.print_format.set_default_print_format",
-]
+after_install = "erpnext_anzahlungsrechnung.install.after_install"
 
 # Uninstallation
 # ------------
 
-before_uninstall = "erpnext_anzahlungsrechnung.advance_invoice.custom_fields.before_uninstall"
+before_uninstall = "erpnext_anzahlungsrechnung.uninstall.before_uninstall"
 # after_uninstall = "erpnext_anzahlungsrechnung.uninstall.after_uninstall"
 
 # Integration Setup
